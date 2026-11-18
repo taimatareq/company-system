@@ -63,7 +63,8 @@ function DamageModal({
               inventory
                 .filter(
                   (row) =>
-                    String(row.warehouse) === String(damageWarehouse)
+                    String(row.warehouse) === String(damageWarehouse) &&
+                    row.item_type === "product"
                 )
                 .map((row) => [row.item, row])
             ).values(),
@@ -105,6 +106,7 @@ function DamageModal({
         <label>{t("damage_reason_notes")}</label>
         <textarea
           value={damageNotes}
+          maxLength={255}
           onChange={(e) => setDamageNotes(e.target.value)}
           placeholder={t("damage_notes_example")}
           rows="3"

@@ -53,6 +53,12 @@ function DamagesPage() {
     loadDamages();
     loadInventory();
   }, []);
+  const selectedDamageStock = inventory.find(
+    (row) =>
+      String(row.warehouse) === String(damageWarehouse) &&
+      String(row.item) === String(damageItem)
+  );
+
   const handleCreateDamage = async () => {
   setDamageError("");
 
@@ -62,6 +68,21 @@ function DamagesPage() {
     !damageQuantity
   ) {
     setDamageError(t("please_fill_all_fields"));
+    return;
+  }
+
+  const availableStock = Number(selectedDamageStock?.quantity ?? 0);
+  const requestedQuantity = Number(damageQuantity);
+
+  if (requestedQuantity <= 0) {
+    setDamageError(t("damage_quantity_must_be_positive"));
+    return;
+  }
+
+  if (requestedQuantity > availableStock) {
+    setDamageError(
+      t("damage_not_enough_stock", { available: availableStock })
+    );
     return;
   }
 
@@ -85,7 +106,23 @@ function DamagesPage() {
       const data = await response.json();
       console.error("DAMAGE CREATE ERROR:", data);
 
-      setDamageError(t("damage_create_failed"));
+      if (data.stock) {
+        const match = String(data.stock).match(/Available:\s*([0-9.]+)/);
+        setDamageError(
+          t("damage_not_enough_stock", {
+            available: match ? match[1] : "-",
+          })
+        );
+      } else if (data.quantity) {
+        setDamageError(t("damage_quantity_must_be_positive"));
+      } else {
+        setDamageError(
+          data.item ||
+          data.warehouse ||
+          data.detail ||
+          t("damage_create_failed")
+        );
+      }
       return;
     }
 
@@ -257,11 +294,7 @@ function DamagesPage() {
     setDamageNotes={setDamageNotes}
     damageError={damageError}
     setDamageError={setDamageError}
-    selectedDamageStock={inventory.find(
-      (row) =>
-        String(row.warehouse) === String(damageWarehouse) &&
-        String(row.item) === String(damageItem)
-    )}
+    selectedDamageStock={selectedDamageStock}
     handleCreateDamage={handleCreateDamage}
     onClose={() => {
       setShowDamageModal(false);

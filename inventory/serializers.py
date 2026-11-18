@@ -13,6 +13,11 @@ class InventorySerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    item_type = serializers.CharField(
+        source="item.item_type",
+        read_only=True
+    )
+
     movement_qty = serializers.SerializerMethodField()
 
     class Meta:

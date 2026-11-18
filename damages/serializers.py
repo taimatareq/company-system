@@ -11,6 +11,7 @@ class DamageCreateSerializer(serializers.Serializer):
     warehouse = serializers.IntegerField()
     damage_date = serializers.DateTimeField()
     notes = serializers.CharField(
+        max_length=255,
         required=False,
         allow_blank=True,
         allow_null=True

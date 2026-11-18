@@ -12,7 +12,7 @@ from .models import Damage, DamageItem
 class DamageService:
     @staticmethod
     @transaction.atomic
-    def create_damage(validated_data, user):
+    def create_damage(validated_data, user, organization_id):
         items_data = validated_data.pop("items")
 
         if not items_data:
@@ -20,9 +20,15 @@ class DamageService:
                 "items": "At least one item is required."
             })
 
-        warehouse = Warehouse.objects.get(
-            pk=validated_data["warehouse"]
-        )
+        warehouse = Warehouse.objects.filter(
+            pk=validated_data["warehouse"],
+            organization_id=organization_id
+        ).first()
+
+        if not warehouse:
+            raise ValidationError({
+                "warehouse": "Warehouse not found in your organization."
+            })
 
         damage = Damage.objects.create(
             warehouse=warehouse,
@@ -33,9 +39,20 @@ class DamageService:
         )
 
         for item_data in items_data:
-            item = Item.objects.get(
-                pk=item_data["item"]
-            )
+            item = Item.objects.filter(
+                pk=item_data["item"],
+                organization_id=organization_id
+            ).first()
+
+            if not item:
+                raise ValidationError({
+                    "item": "Item not found in your organization."
+                })
+
+            if item.item_type == "service":
+                raise ValidationError({
+                    "item": "Services cannot be used in damage operations."
+                })
 
             damage_quantity = item_data["quantity"]
 
