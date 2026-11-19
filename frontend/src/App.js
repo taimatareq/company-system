@@ -192,7 +192,7 @@ if (!currentUser) {
 >
 
 
-{activePage === "items" && <ItemsPage />}
+{activePage === "items" && <ItemsPage currentUser={currentUser} />}
 {activePage === "expenses" && <ExpensesPage />}
 {activePage === "inventory" && <InventoryPage />}
 {activePage === "stock-transfers" && (

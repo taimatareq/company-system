@@ -12,6 +12,15 @@ class ItemViewSet(viewsets.ModelViewSet):
     serializer_class = ItemSerializer
     permission_classes = [IsAuthenticated]
 
+    def perform_destroy(self, instance):
+        from rest_framework.exceptions import ValidationError
+        if any(
+            r.related_model.objects.filter(**{r.field.name: instance}).exists()
+            for r in Item._meta.related_objects
+        ):
+            raise ValidationError(dict(detail='Item has related records and cannot be deleted.'))
+        instance.delete()
+
     def get_queryset(self):
         user = self.request.user
 
@@ -114,13 +123,18 @@ def item_price(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def item_purchase_price(request):
+    user = request.user
+    membership = getattr(user, "organization_membership", None)
+    if user.is_superuser or not membership or not membership.is_active or not membership.organization.is_active:
+        raise PermissionDenied("No active organization.")
+
     item_id = request.GET.get("item")
 
     if not item_id:
         return Response({"price": 0})
 
     try:
-        item = Item.objects.get(id=item_id)
+        item = Item.objects.get(id=item_id, organization_id=membership.organization_id)
         return Response({"price": item.retail_price})
     except Item.DoesNotExist:
         return Response({"price": 0})

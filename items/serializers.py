@@ -19,6 +19,26 @@ class ItemSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ["organization"]
 
+    def validate_retail_price(self, value):
+        if value < 0:
+            raise serializers.ValidationError("Retail price cannot be negative.")
+        return value
+
+    def validate_wholesale_price(self, value):
+        if value < 0:
+            raise serializers.ValidationError("Wholesale price cannot be negative.")
+        return value
+
+    def validate_retail_tax_rate(self, value):
+        if value < 0 or value > 100:
+            raise serializers.ValidationError("Retail tax rate must be between 0 and 100.")
+        return value
+
+    def validate_wholesale_tax_rate(self, value):
+        if value < 0 or value > 100:
+            raise serializers.ValidationError("Wholesale tax rate must be between 0 and 100.")
+        return value
+
     def validate_barcode(self, value):
         if not value or not value.strip():
             return None

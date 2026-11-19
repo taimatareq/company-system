@@ -105,6 +105,31 @@ const handleSubmit = async () => {
     return;
   }
 
+  const retailPriceNumber = Number(retailPrice);
+  const wholesalePriceNumber = Number(wholesalePrice);
+  const retailTaxNumber = Number(retailTaxRate || 0);
+  const wholesaleTaxNumber = Number(wholesaleTaxRate || 0);
+
+  if (retailPriceNumber < 0) {
+    setFormError(t("retail_price_cannot_be_negative"));
+    return;
+  }
+
+  if (wholesalePriceNumber < 0) {
+    setFormError(t("wholesale_price_cannot_be_negative"));
+    return;
+  }
+
+  if (retailTaxNumber < 0 || retailTaxNumber > 100) {
+    setFormError(t("retail_tax_must_be_between_0_and_100"));
+    return;
+  }
+
+  if (wholesaleTaxNumber < 0 || wholesaleTaxNumber > 100) {
+    setFormError(t("wholesale_tax_must_be_between_0_and_100"));
+    return;
+  }
+
   setFormError("");
 
   if (barcodeStatus === "exists") {
@@ -264,6 +289,7 @@ const handleSubmit = async () => {
       <label>{t("retail_price")}</label>
       <input
         type="number"
+        min="0"
         step="0.01"
         value={retailPrice}
         onChange={(e) => setRetailPrice(e.target.value)}
@@ -275,6 +301,8 @@ const handleSubmit = async () => {
       <label>{t("retail_tax")}</label>
       <input
         type="number"
+        min="0"
+        max="100"
         step="0.01"
         value={retailTaxRate}
         onChange={(e) => setRetailTaxRate(e.target.value)}
@@ -286,6 +314,7 @@ const handleSubmit = async () => {
       <label>{t("wholesale_price")}</label>
       <input
         type="number"
+        min="0"
         step="0.01"
         value={wholesalePrice}
         onChange={(e) => setWholesalePrice(e.target.value)}
@@ -297,6 +326,8 @@ const handleSubmit = async () => {
       <label>{t("wholesale_tax")}</label>
       <input
         type="number"
+        min="0"
+        max="100"
         step="0.01"
         value={wholesaleTaxRate}
         onChange={(e) => setWholesaleTaxRate(e.target.value)}
