@@ -11,6 +11,15 @@ class warehouseViewSet(viewsets.ModelViewSet):
     serializer_class = WarehouseSerializer
     permission_classes = [IsAuthenticated]
 
+    def perform_destroy(self, instance):
+        from rest_framework.exceptions import ValidationError
+        if any(
+            r.related_model.objects.filter(**{r.field.name: instance}).exists()
+            for r in Warehouse._meta.related_objects
+        ):
+            raise ValidationError(dict(detail="Warehouse has related records and cannot be deleted."))
+        instance.delete()
+
     def get_queryset(self):
         user = self.request.user
 
