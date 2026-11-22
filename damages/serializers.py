@@ -12,6 +12,7 @@ class DamageCreateSerializer(serializers.Serializer):
     damage_date = serializers.DateTimeField()
     notes = serializers.CharField(
         required=False,
+        max_length=255,
         allow_blank=True,
         allow_null=True
     )

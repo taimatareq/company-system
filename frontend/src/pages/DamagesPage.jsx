@@ -85,7 +85,12 @@ function DamagesPage() {
       const data = await response.json();
       console.error("DAMAGE CREATE ERROR:", data);
 
-      setDamageError(t("damage_create_failed"));
+      const stockMatch = typeof data?.stock === "string" ? data.stock.match(/Available:\s*([\d.]+)/) : null;
+      setDamageError(
+        stockMatch
+          ? t("damage_insufficient_stock", { available: Number(stockMatch[1]) })
+          : t("damage_create_failed")
+      );
       return;
     }
 

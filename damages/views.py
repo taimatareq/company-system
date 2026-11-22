@@ -10,7 +10,18 @@ from .services import DamageService
 class DamageViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
     def list(self, request):
-        damages = Damage.objects.select_related(
+        user = request.user
+        membership = getattr(user, "organization_membership", None)
+        if (
+            user.is_superuser
+            or not membership
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            return Response([])
+        damages = Damage.objects.filter(
+            warehouse__organization_id=membership.organization_id
+        ).select_related(
             "warehouse",
             "created_by"
         ).prefetch_related(
