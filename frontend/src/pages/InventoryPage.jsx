@@ -70,7 +70,7 @@ function InventoryPage() {
 });
   const warehouses = [
     "all",
-    ...new Set(inventory.map((row) => row.warehouse_name)),
+    ...new Set(inventory.map((row) => String(row.warehouse))),
   ];
 
   const operations = [
@@ -82,7 +82,7 @@ function InventoryPage() {
     selectedWarehouse === "all"
       ? filteredInventory
       : filteredInventory.filter(
-          (row) => row.warehouse_name === selectedWarehouse
+          (row) => String(row.warehouse) === selectedWarehouse
         );
 
   const operationFilteredInventory =
@@ -285,7 +285,7 @@ function InventoryPage() {
                 setCurrentPage(1);
               }}
             >
-              {warehouse === "all" ? t("all_warehouses") : warehouse}
+              {warehouse === "all" ? t("all_warehouses") : (inventory.find((row) => String(row.warehouse) === warehouse)?.warehouse_name || "Warehouse")}
             </button>
           ))}
         </div>

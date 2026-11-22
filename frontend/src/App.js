@@ -261,7 +261,7 @@ if (!currentUser) {
 )}
 
 {activePage === "branches" && <BranchesPage />}
-{activePage === "warehouses" && <WarehousesPage />}
+{activePage === "warehouses" && <WarehousesPage currentUser={currentUser} />}
 {activePage === "pos" && <POSPage />}
 {activePage === "exchange-rates" && <ExchangeRatesPage />}
 {activePage === "damages" && <DamagesPage />}
