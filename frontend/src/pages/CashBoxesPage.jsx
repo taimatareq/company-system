@@ -101,7 +101,6 @@ const handleUpdateCashBox = async () => {
         body: JSON.stringify({
           name: editName.trim(),
           branch: Number(editBranch),
-          box_type: "cash",
         }),
       }
     );
