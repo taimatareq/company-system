@@ -14,7 +14,7 @@ class InventoryViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
 
     def list(self, request):
-        data = Inventory.objects.all().order_by("-operation_date", "-id")
+        data = Inventory.objects.filter(item__item_type="product").order_by("-operation_date", "-id")
         serializer = InventorySerializer(data, many=True)
         return Response(serializer.data)
 
@@ -33,6 +33,7 @@ def get_status(quantity):
 
 @api_view(["GET"])
 def item_stock(request):
+    stock_records = Inventory.objects.filter(item__item_type="product")
     warehouse_id = request.GET.get("warehouse")
     item_id = request.GET.get("item")
 
@@ -43,7 +44,7 @@ def item_stock(request):
     if warehouse_id == "all" and item_id == "all":
         result = []
 
-        pairs = Inventory.objects.values(
+        pairs = stock_records.values(
             "warehouse_id",
             "warehouse__name",
             "item_id",
@@ -51,7 +52,7 @@ def item_stock(request):
         ).distinct()
 
         for row in pairs:
-            last_record = Inventory.objects.filter(
+            last_record = stock_records.filter(
                 warehouse_id=row["warehouse_id"],
                 item_id=row["item_id"],
             ).order_by("-operation_date", "-id").first()
@@ -72,7 +73,7 @@ def item_stock(request):
     if warehouse_id == "all" and item_id != "all":
         result = []
 
-        warehouses = Inventory.objects.filter(
+        warehouses = stock_records.filter(
             item_id=item_id
         ).values(
             "warehouse_id",
@@ -80,7 +81,7 @@ def item_stock(request):
         ).distinct()
 
         for row in warehouses:
-            last_record = Inventory.objects.filter(
+            last_record = stock_records.filter(
                 warehouse_id=row["warehouse_id"],
                 item_id=item_id,
             ).order_by("-operation_date", "-id").first()
@@ -100,7 +101,7 @@ def item_stock(request):
     if item_id == "all" and warehouse_id != "all":
         result = []
 
-        items = Inventory.objects.filter(
+        items = stock_records.filter(
             warehouse_id=warehouse_id
         ).values(
             "item_id",
@@ -108,7 +109,7 @@ def item_stock(request):
         ).distinct()
 
         for row in items:
-            last_record = Inventory.objects.filter(
+            last_record = stock_records.filter(
                 warehouse_id=warehouse_id,
                 item_id=row["item_id"],
             ).order_by("-operation_date", "-id").first()
@@ -125,7 +126,7 @@ def item_stock(request):
         return Response(result)
 
     # مستودع معين + مادة معينة
-    records = Inventory.objects.filter(
+    records = stock_records.filter(
         warehouse_id=warehouse_id,
         item_id=item_id,
     ).order_by("-operation_date", "-id")

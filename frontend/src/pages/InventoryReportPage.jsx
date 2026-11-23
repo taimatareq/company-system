@@ -29,9 +29,9 @@ function InventoryReportPage() {
         );
 
         setItems(
-          Array.isArray(itemsData)
+          (Array.isArray(itemsData)
             ? itemsData
-            : itemsData.results || []
+            : itemsData.results || []).filter((entry) => entry.item_type === "product")
         );
       });
   };
