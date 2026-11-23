@@ -149,7 +149,14 @@ function ExpensesPage() {
         data
       );
 
-      setError(t("expense_save_failed"));
+      const amountErrors = Array.isArray(data?.amount) ? data.amount.join(" ") : "";
+      setError(
+        /digits/i.test(amountErrors)
+          ? t("expense_amount_too_large")
+          : amountErrors
+          ? t("expense_amount_invalid")
+          : t("expense_save_failed")
+      );
       return;
     }
 

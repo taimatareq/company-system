@@ -28,6 +28,16 @@ class ExpenseSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ["created_by"]
 
+    def validate_amount(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Amount must be greater than zero.")
+        return value
+
+    def update(self, instance, validated_data):
+        for field in ("amount", "cash_box", "branch", "currency"):
+            validated_data.pop(field, None)
+        return super().update(instance, validated_data)
+
 
 class ExpenseCategorySerializer(serializers.ModelSerializer):
     class Meta:
