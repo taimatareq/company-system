@@ -219,7 +219,7 @@ function ExpenseCategoriesPage() {
 
       {showModal && (
         <div className="modal-overlay">
-          <div className="modal">
+          <div className="modal-content">
 
             <h2>
               {editingCategory
