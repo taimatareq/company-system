@@ -28,6 +28,13 @@ class ExpenseSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ["created_by"]
 
+    def validate_currency(self, value):
+        if value != "USD":
+            raise serializers.ValidationError(
+                "Expenses must be in USD only."
+            )
+        return value
+
     def validate_amount(self, value):
         if value <= 0:
             raise serializers.ValidationError("Amount must be greater than zero.")

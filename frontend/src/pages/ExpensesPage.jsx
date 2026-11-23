@@ -279,7 +279,7 @@ function ExpensesPage() {
       setBranch(String(expense.branch));
       setCashBox(String(expense.cash_box));
       setAmount(expense.amount);
-      setCurrency(expense.currency || "USD");
+      setCurrency("USD");
 
       setExpenseDate(
         expense.expense_date
@@ -379,15 +379,7 @@ function ExpensesPage() {
       />
 
       <label>{t("currency")}</label>
-      <select
-        value={currency}
-        onChange={(e) => setCurrency(e.target.value)}
-        disabled={!!editingExpense}
-
-      >
-        <option value="USD">USD</option>
-        <option value="SYP">SYP</option>
-      </select>
+      <input type="text" value={currency} readOnly />
 
       <label>{t("date")}</label>
       <input
