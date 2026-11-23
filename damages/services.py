@@ -58,6 +58,11 @@ class DamageService:
                     "item": "Item not found."
                 })
 
+            if item.item_type == "service":
+                raise ValidationError({
+                    "item": "Services cannot be damaged."
+                })
+
             damage_quantity = item_data["quantity"]
 
             if damage_quantity <= 0:
