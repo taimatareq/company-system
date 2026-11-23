@@ -154,3 +154,32 @@ class ExpenseDataEntryTests(TestCase):
         transaction = CashBoxTransaction.objects.get()
         self.assertEqual(transaction.amount, Decimal("25.50"))
         self.assertEqual(transaction.transaction_type, "out")
+
+    def test_deleting_expense_is_not_allowed(self):
+        response = self.create_expense()
+        self.assertEqual(response.status_code, 201, response.data)
+
+        expense = Expense.objects.get()
+
+        request = self.factory.delete(
+            f"/api/expenses/{expense.id}/"
+        )
+        force_authenticate(request, user=self.user)
+
+        view = ExpenseViewSet.as_view({
+            "delete": "destroy"
+        })
+
+        delete_response = view(request, pk=expense.id)
+
+        self.assertEqual(delete_response.status_code, 405)
+
+        self.assertEqual(Expense.objects.count(), 1)
+        self.assertEqual(CashBoxTransaction.objects.count(), 1)
+
+        expense.refresh_from_db()
+        transaction = CashBoxTransaction.objects.get()
+
+        self.assertEqual(expense.amount, Decimal("25.50"))
+        self.assertEqual(transaction.amount, Decimal("25.50"))
+        self.assertEqual(transaction.transaction_type, "out")

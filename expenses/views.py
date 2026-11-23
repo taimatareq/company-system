@@ -7,6 +7,7 @@ from .serializers import ExpenseSerializer, ExpenseCategorySerializer
 
 
 class ExpenseViewSet(viewsets.ModelViewSet):
+    http_method_names = ["get", "post", "put", "patch", "head", "options", "trace"]
     queryset = Expense.objects.all().order_by("-expense_date", "-id")
     serializer_class = ExpenseSerializer
     permission_classes = [IsAuthenticated]
