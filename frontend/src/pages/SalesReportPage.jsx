@@ -412,7 +412,7 @@ const getStatus = (invoice) => {
                   ${Math.max(Number(invoice.remaining || 0), 0).toLocaleString()}
                 </td>
 
-                <td>{getStatus(invoice)}</td>
+                <td>{t("invoice_status_" + getStatus(invoice))}</td>
 
               </tr>
 

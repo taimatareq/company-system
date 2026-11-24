@@ -7,6 +7,9 @@ i18n
     resources: {
       en: {
         translation: {
+          invoice_status_paid: "Paid",
+          invoice_status_unpaid: "Unpaid",
+          invoice_status_partial: "Partially Paid",
           average_price_report_subtitle: "View the actual average item price over a selected period",
           average_sale_price: "Average Sale Price",
           average_purchase_price: "Average Purchase Price",
@@ -660,6 +663,9 @@ transfer_out: "Transfer Out",
 
       ar: {
         translation: {
+          invoice_status_paid: "مدفوعة",
+          invoice_status_unpaid: "غير مدفوعة",
+          invoice_status_partial: "مدفوعة جزئيا",
           // Arabic
 pay_full_remaining: "دفع كامل المتبقي",
 customer_payment: "دفعة عميل",
