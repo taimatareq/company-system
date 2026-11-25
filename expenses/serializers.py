@@ -26,6 +26,11 @@ class ExpenseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Expense
         fields = "__all__"
+        read_only_fields = ["created_by", "currency"]
+
+    def create(self, validated_data):
+        validated_data["currency"] = "USD"
+        return super().create(validated_data)
         read_only_fields = ["created_by"]
 
 

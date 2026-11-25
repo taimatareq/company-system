@@ -8,7 +8,7 @@ function CustomerStatementPage() {
   const [customers, setCustomers] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [payments, setPayments] = useState([]);
-
+  const [returns, setReturns] = useState([]);
   const [customer, setCustomer] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -18,14 +18,48 @@ function CustomerStatementPage() {
       apiFetch("/customers/"),
       apiFetch("/sales-invoices/"),
       apiFetch("/sales-payments/"),
+      apiFetch("/sales-returns/"),
     ])
       .then((responses) =>
-        Promise.all(responses.map((res) => res.json()))
+        Promise.all(responses.map((res) => {
+          if (!res.ok) {
+            throw new Error("Failed to load statement data");
+          }
+          return res.json();
+        }))
       )
-      .then(([customersData, invoicesData, paymentsData]) => {
-        setCustomers(Array.isArray(customersData) ? customersData : customersData.results || []);
-        setInvoices(Array.isArray(invoicesData) ? invoicesData : invoicesData.results || []);
-        setPayments(Array.isArray(paymentsData) ? paymentsData : paymentsData.results || []);
+      .then(([
+        customersData,
+        invoicesData,
+        paymentsData,
+        returnsData
+      ]) => {
+        setCustomers(
+          Array.isArray(customersData)
+            ? customersData
+            : customersData.results || []
+        );
+
+        setInvoices(
+          Array.isArray(invoicesData)
+            ? invoicesData
+            : invoicesData.results || []
+        );
+
+        setPayments(
+          Array.isArray(paymentsData)
+            ? paymentsData
+            : paymentsData.results || []
+        );
+
+        setReturns(
+          Array.isArray(returnsData)
+            ? returnsData
+            : returnsData.results || []
+        );
+      })
+      .catch((err) => {
+        console.error("Customer statement:", err);
       });
   };
 
@@ -52,21 +86,18 @@ const customerInvoices = invoices.filter((invoice) => {
   return true;
 });
 
-const customerPayments = payments.filter((payment) => {
-  if (String(payment.customer) !== String(customer)) {
-    return false;
-  }
-
-  if (
-    invoiceFilter &&
-    String(payment.invoice) !== String(invoiceFilter)
-  ) {
-    return false;
-  }
-
-  return true;
-});
-
+const customerPayments = payments.filter((payment) =>
+  customerInvoices.some(
+    (invoice) => String(invoice.id) === String(payment.invoice)
+  )
+);
+const customerReturns = returns.filter((salesReturn) =>
+  salesReturn.status === "confirmed" &&
+  customerInvoices.some(
+    (invoice) =>
+      String(invoice.id) === String(salesReturn.invoice)
+  )
+);
 
     const customerInvoiceOptions = customer
     ? invoices.filter(
@@ -76,58 +107,123 @@ const customerPayments = payments.filter((payment) => {
   // const customerPayments = payments.filter(
   //   (payment) => String(payment.customer) === String(customer)
   // );
-  
+      if (customer) {
+  console.table(
+    customerInvoices.map((invoice) => {
+      const invoicePayments = customerPayments.filter(
+        (payment) =>
+          String(payment.invoice) === String(invoice.id)
+      );
 
-    const transactions = [
-    ...customerInvoices.map((invoice) => ({
+      const invoiceReturns = customerReturns.filter(
+        (salesReturn) =>
+          String(salesReturn.invoice) === String(invoice.id)
+      );
+
+      const total = Number(invoice.total_amount_usd || 0);
+
+      const paid = invoicePayments.reduce(
+        (sum, payment) => sum + Number(payment.amount || 0),
+        0
+      );
+
+      const returned = invoiceReturns.reduce(
+        (sum, salesReturn) =>
+          sum + Number(salesReturn.total_amount_usd || 0),
+        0
+      );
+
+      const refunded = invoiceReturns.reduce(
+        (sum, salesReturn) =>
+          sum +
+          (salesReturn.refunds || []).reduce(
+            (s, refund) => s + Number(refund.amount || 0),
+            0
+          ),
+        0
+      );
+
+      return {
+        invoice: `SI-${String(invoice.id).padStart(4, "0")}`,
+        payment_type: invoice.payment_type,
+        status: invoice.status,
+        total,
+        paid,
+        returned,
+        refunded,
+        balance: Number(
+          (total - paid - returned + refunded).toFixed(2)
+        ),
+      };
+        }).filter(
+      (row) => row.status === "paid" && row.balance !== 0
+    )
+  );
+}
+
+    const allTransactions = [
+      ...customerInvoices.map((invoice) => ({
         invoiceId: invoice.id,
         date: invoice.invoice_date,
         movement: "Sales Invoice",
         reference:
-        invoice.invoice_number ||
-        `SI${String(invoice.id).padStart(5, "0")}`,
+          invoice.invoice_number ||
+          `SI${String(invoice.id).padStart(5, "0")}`,
         debit: Number(invoice.total_amount_usd || 0),
         credit: 0,
-    })),
+      })),
 
-    ...customerPayments.map((payment) => ({
+      ...customerPayments.map((payment) => ({
         invoiceId: payment.invoice,
         date: payment.payment_date,
         movement: "Payment",
-        reference:payment.invoice_number ||`Payment #${payment.id}`,
+        reference:
+          payment.invoice_number || `Payment #${payment.id}`,
         debit: 0,
         credit: Number(payment.amount || 0),
-    })),
-    ]
-    .filter((row) => {
-        const rowDate = new Date(row.date);
+      })),
 
-        if (fromDate && rowDate < new Date(fromDate)) return false;
+      ...customerReturns.map((salesReturn) => ({
+        invoiceId: salesReturn.invoice,
+        date: salesReturn.confirmed_at || salesReturn.return_date,
+        movement: "Sales Return",
+        reference:
+          `SR-${String(salesReturn.id).padStart(4, "0")}`,
+        debit: 0,
+        credit: Number(salesReturn.total_amount_usd || 0),
+      })),
 
-        if (toDate) {
-        const to = new Date(toDate);
-        to.setHours(23, 59, 59, 999);
-        if (rowDate > to) return false;
-        }
+      ...customerReturns.flatMap((salesReturn) =>
+        (salesReturn.refunds || []).map((refund) => ({
+          invoiceId: salesReturn.invoice,
+          date: refund.created_at,
+          movement: "Sales Return Refund",
+          reference:
+            `SR-${String(salesReturn.id).padStart(4, "0")}`,
+          debit: Number(refund.amount || 0),
+          credit: 0,
+        }))
+      ),
+    ].sort((a, b) => new Date(a.date) - new Date(b.date));
 
-        return true;
-    })
-    .sort((a, b) => {
-  if (a.invoiceId !== b.invoiceId) {
-    return Number(a.invoiceId || 0) - Number(b.invoiceId || 0);
-  }
+const getTransactionDate = (row) => row.date?.slice(0, 10);
 
-  if (a.movement === "Sales Invoice" && b.movement === "Payment") {
-    return -1;
-  }
+const openingBalance = fromDate
+  ? allTransactions
+      .filter((row) => getTransactionDate(row) < fromDate)
+      .reduce((sum, row) => sum + row.debit - row.credit, 0)
+  : 0;
 
-  if (a.movement === "Payment" && b.movement === "Sales Invoice") {
-    return 1;
-  }
+const transactions = allTransactions.filter((row) => {
+  const rowDate = getTransactionDate(row);
 
-  return new Date(a.date) - new Date(b.date);
+  if (fromDate && rowDate < fromDate) return false;
+  if (toDate && rowDate > toDate) return false;
+
+  return true;
 });
-    let runningBalance = 0;
+
+let runningBalance = openingBalance;
 
 const statementRows = transactions.map((row) => {
   runningBalance += row.debit - row.credit;
@@ -138,17 +234,64 @@ const statementRows = transactions.map((row) => {
   };
 });
 
-const totalInvoices = statementRows.reduce(
-  (sum, row) => sum + Number(row.debit || 0),
-  0
+const totalInvoices = statementRows
+  .filter((row) => row.movement === "Sales Invoice")
+  .reduce((sum, row) => sum + row.debit, 0);
+
+const totalPayments = statementRows
+  .filter((row) => row.movement === "Payment")
+  .reduce((sum, row) => sum + row.credit, 0);
+
+const totalReturns = statementRows
+  .filter((row) => row.movement === "Sales Return")
+  .reduce((sum, row) => sum + row.credit, 0);
+
+const totalRefunds = statementRows
+  .filter((row) => row.movement === "Sales Return Refund")
+  .reduce((sum, row) => sum + row.debit, 0);
+
+const currentBalance = Number((
+  openingBalance +
+  totalInvoices -
+  totalPayments -
+  totalReturns +
+  totalRefunds
+).toFixed(2));
+
+const invoiceBalances = customerInvoices.map((invoice) => {
+  const balance = allTransactions
+    .filter((row) => {
+      if (String(row.invoiceId) !== String(invoice.id)) {
+        return false;
+      }
+
+      const rowDate = getTransactionDate(row);
+
+      if (toDate && rowDate > toDate) {
+        return false;
+      }
+
+      return true;
+    })
+    .reduce(
+      (sum, row) => sum + row.debit - row.credit,
+      0
+    );
+
+  return Number(balance.toFixed(2));
+});
+
+const customerDebt = Number(
+  invoiceBalances
+    .reduce((sum, balance) => sum + Math.max(0, balance), 0)
+    .toFixed(2)
 );
 
-const totalPayments = statementRows.reduce(
-  (sum, row) => sum + Number(row.credit || 0),
-  0
+const debtToCustomer = Number(
+  invoiceBalances
+    .reduce((sum, balance) => sum + Math.max(0, -balance), 0)
+    .toFixed(2)
 );
-
-const currentBalance = totalInvoices - totalPayments;
 
 const clearFilters = () => {
   setCustomer("");
@@ -253,11 +396,34 @@ const clearFilters = () => {
             <h3>{t("total_payments")}</h3>
             <strong>${totalPayments.toLocaleString()}</strong>
           </div>
+          <div className="dashboard-card">
+            <h3>{t("total_sales_returns")}</h3>
+            <strong>${totalReturns.toLocaleString()}</strong>
+          </div>
 
           <div className="dashboard-card">
-            <h3>{t("current_balance")}</h3>
-            <strong>${currentBalance.toLocaleString()}</strong>
+            <h3>{t("total_sales_refunds")}</h3>
+            <strong>${totalRefunds.toLocaleString()}</strong>
           </div>
+          <div className="dashboard-card">
+  <h3>{t("statement_opening_balance")}</h3>
+  <strong>${openingBalance.toLocaleString()}</strong>
+</div>
+
+<div className="dashboard-card">
+  <h3>{t("statement_closing_balance")}</h3>
+  <strong>${currentBalance.toLocaleString()}</strong>
+</div>
+
+<div className="dashboard-card">
+  <h3>{t("statement_customer_debt")}</h3>
+  <strong>${customerDebt.toLocaleString()}</strong>
+</div>
+
+<div className="dashboard-card">
+  <h3>{t("statement_debt_to_customer")}</h3>
+  <strong>${debtToCustomer.toLocaleString()}</strong>
+</div>
         </div>
 
         <br />
@@ -269,8 +435,8 @@ const clearFilters = () => {
                 <th>{t("date")}</th>
                 <th>{t("movement")}</th>
                 <th>{t("reference")}</th>
-                <th>{t("debit")}</th>
-                <th>{t("credit")}</th>
+                <th>{t("statement_debit")}</th>
+<th>{t("statement_credit")}</th>
                 <th>{t("balance")}</th>
               </tr>
             </thead>
@@ -290,10 +456,17 @@ const clearFilters = () => {
                   </td>
                 </tr>
               ) : (
-                statementRows.map((row, index) => (
+                [...statementRows].reverse().map((row, index) => (
                   <tr key={index}>
                     <td>{row.date?.slice(0, 10)}</td>
-                    <td>{row.movement}</td>
+                    <td>
+                      {t({
+                        "Sales Invoice": "statement_sales_invoice",
+                        "Payment": "statement_payment",
+                        "Sales Return": "statement_sales_return",
+                        "Sales Return Refund": "statement_sales_refund",
+                      }[row.movement] || row.movement)}
+                    </td>
                     <td>{row.reference}</td>
                     <td>${row.debit.toLocaleString()}</td>
                     <td>${row.credit.toLocaleString()}</td>
@@ -301,6 +474,21 @@ const clearFilters = () => {
                   </tr>
                 ))
               )}
+              {fromDate && (
+  <tr
+    style={{
+      backgroundColor: "#f0f7f8",
+      fontWeight: "bold",
+    }}
+  >
+    <td>{fromDate}</td>
+    <td>{t("statement_opening_balance")}</td>
+    <td>—</td>
+    <td>—</td>
+    <td>—</td>
+    <td>${openingBalance.toLocaleString()}</td>
+  </tr>
+)}
             </tbody>
           </table>
         </div>

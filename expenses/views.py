@@ -3,8 +3,13 @@ from rest_framework.permissions import IsAuthenticated
 from cashboxes.models import CashBoxTransaction
 from .models import Expense, ExpenseCategory
 from .serializers import ExpenseSerializer, ExpenseCategorySerializer
+from rest_framework.decorators import action
+from django.http import HttpResponse
+from django.utils.html import escape
+from django.utils import timezone
+from django.shortcuts import render
 
-
+from rest_framework.exceptions import PermissionDenied
 class ExpenseViewSet(viewsets.ModelViewSet):
     queryset = Expense.objects.all().order_by("-expense_date", "-id")
     serializer_class = ExpenseSerializer
@@ -21,7 +26,53 @@ class ExpenseViewSet(viewsets.ModelViewSet):
             amount=expense.amount,
            description=f"expense:{expense.id}"
            )
+    @action(detail=True, methods=["get"], url_path="receipt")
+    def receipt(self, request, pk=None):
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        )
 
+        if (
+            request.user.is_superuser
+            or not membership
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied(
+                "You cannot access this receipt."
+            )
+
+        expense = self.get_object()
+
+        if (
+            expense.branch.organization_id
+            != membership.organization_id
+        ):
+            raise PermissionDenied(
+                "You cannot access this receipt."
+            )
+
+        language = request.query_params.get("lang", "ar")
+
+        if language not in ("ar", "en"):
+            language = "ar"
+
+        created_by_name = (
+            expense.created_by.get_full_name()
+            or expense.created_by.get_username()
+        ) if expense.created_by else "-"
+
+        return render(
+            request,
+            "receipts/expense_receipt.html",
+            {
+                "expense": expense,
+                "language": language,
+                "created_by_name": created_by_name,
+            }
+        )
 
 class ExpenseCategoryViewSet(viewsets.ModelViewSet):
     queryset = ExpenseCategory.objects.all().order_by("-id")

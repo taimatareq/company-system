@@ -149,14 +149,15 @@ function AveragePriceReportPage({ setPage }) {
     setError("");
   };
 
-  const formatNumber = (value) => {
-    return Number(value || 0).toLocaleString(
-      undefined,
-      {
-        maximumFractionDigits: 2,
-      }
-    );
-  };
+ const formatNumber = (value) => {
+  if (value === null || value === undefined || value === "") {
+    return "—";
+  }
+
+  return Number(value).toLocaleString(undefined, {
+    maximumFractionDigits: 2,
+  });
+};
 
   return (
     <>
@@ -321,79 +322,91 @@ function AveragePriceReportPage({ setPage }) {
       ) : (
         <div className="card table-wrapper">
           <table>
-            <thead>
-              <tr>
-                <th>{t("item")}</th>
-                <th>{t("total_quantity")}</th>
-                <th>{t("average_price_usd")}</th>
-                <th>{t("average_price_syp")}</th>
-                <th>{t("min_price_usd")}</th>
-                <th>{t("max_price_usd")}</th>
-                <th>{t("invoices")}</th>
-              </tr>
-            </thead>
+  <thead>
+    <tr>
+      <th>{t("item")}</th>
+      <th>{t("total_quantity")}</th>
 
-            <tbody>
-              {results.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan="7"
-                    style={{
-                      textAlign: "center",
-                      padding: "32px",
-                      color: "#6B7280",
-                    }}
-                  >
-                    {t("no_report_results")}
-                  </td>
-                </tr>
-              ) : (
-                results.map((row) => (
-                  <tr key={row.item_id}>
-                    <td>{row.item_name}</td>
+      {reportType === "sale" && (
+        <>
+          <th>{t("returned_quantity")}</th>
+          <th>{t("net_quantity")}</th>
+        </>
+      )}
 
-                    <td>
-                      {formatNumber(
-                        row.total_quantity
-                      )}
-                    </td>
+      <th>{t("average_price_usd")}</th>
+      <th>{t("average_price_syp")}</th>
+      <th>{t("min_price_usd")}</th>
+      <th>{t("max_price_usd")}</th>
+      <th>{t("invoices")}</th>
+    </tr>
+  </thead>
 
-                    <td>
-                      $
-                      {formatNumber(
-                        row.average_price_usd
-                      )}
-                    </td>
+  <tbody>
+    {results.length === 0 ? (
+      <tr>
+        <td
+          colSpan={reportType === "sale" ? 9 : 7}
+          style={{
+            textAlign: "center",
+            padding: "32px",
+            color: "#6B7280",
+          }}
+        >
+          {t("no_report_results")}
+        </td>
+      </tr>
+    ) : (
+      results.map((row) => (
+        <tr key={row.item_id}>
+          <td>{row.item_name}</td>
 
-                    <td>
-                      {formatNumber(
-                        row.average_price_syp
-                      )}{" "}
-                      SYP
-                    </td>
+          <td>
+            {formatNumber(row.total_quantity)}
+          </td>
 
-                    <td>
-                      $
-                      {formatNumber(
-                        row.min_price_usd
-                      )}
-                    </td>
+          {reportType === "sale" && (
+            <>
+              <td>
+                {formatNumber(row.returned_quantity)}
+              </td>
 
-                    <td>
-                      $
-                      {formatNumber(
-                        row.max_price_usd
-                      )}
-                    </td>
+              <td style={{ fontWeight: 600 }}>
+                {formatNumber(row.net_quantity)}
+              </td>
+            </>
+          )}
 
-                    <td>
-                      {row.invoice_count}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <td>
+            {row.average_price_usd == null
+              ? "—"
+              : `$${formatNumber(row.average_price_usd)}`}
+          </td>
+
+          <td>
+            {row.average_price_syp == null
+              ? "—"
+              : `${formatNumber(row.average_price_syp)} SYP`}
+          </td>
+
+          <td>
+            {row.min_price_usd == null
+              ? "—"
+              : `$${formatNumber(row.min_price_usd)}`}
+          </td>
+
+          <td>
+            {row.max_price_usd == null
+              ? "—"
+              : `$${formatNumber(row.max_price_usd)}`}
+          </td>
+
+          <td>{row.invoice_count}</td>
+        </tr>
+      ))
+    )}
+  </tbody>
+</table>
         </div>
       )}
     </>

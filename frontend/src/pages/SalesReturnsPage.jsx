@@ -29,7 +29,9 @@ function SalesReturnsPage() {
   const [filter, setFilter] = useState("all");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
+  const [cashBoxes, setCashBoxes] = useState([]);
+  const [selectedCashBox, setSelectedCashBox] = useState("");
+  const [cashBoxesLoading, setCashBoxesLoading] = useState(false);
   const request = async (url, options) => {
     const response = await apiFetch(url, options);
     const data = await response.json();
@@ -44,7 +46,67 @@ function SalesReturnsPage() {
 
     return data;
   };
+  const loadReturnCashBoxes = async (branchId) => {
+  setCashBoxesLoading(true);
+  setCashBoxes([]);
+  setSelectedCashBox("");
 
+  try {
+    const data = await request(
+      `/cashboxes/?branch=${branchId}`
+    );
+
+    const boxes = Array.isArray(data)
+      ? data
+      : data?.results || [];
+
+    const cashOnly = boxes.filter(
+      (box) =>
+        box.box_type === "cash" &&
+        Number(box.branch) === Number(branchId)
+    );
+
+    setCashBoxes(cashOnly);
+
+    if (cashOnly.length === 1) {
+      setSelectedCashBox(String(cashOnly[0].id));
+    }
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setCashBoxesLoading(false);
+  }
+};
+const openReturnConfirmation = async (item) => {
+  setError("");
+  setSelectedCashBox("");
+  setCashBoxes([]);
+
+  try {
+    const invoiceData = await request(
+      `/sales-invoices/${item.invoice}/`
+    );
+
+    if (!invoiceData.branch) {
+      throw new Error(
+        tr(
+          "تعذر تحديد فرع الفاتورة.",
+          "Could not determine invoice branch."
+        )
+      );
+    }
+
+    await loadReturnCashBoxes(invoiceData.branch);
+
+    setConfirmModal({
+      isOpen: true,
+      type: "confirm",
+      id: item.id,
+    });
+  } catch (err) {
+    setError(err.message);
+  }
+};
   const loadReturns = useCallback(async () => {
     try {
       setLoading(true);
@@ -56,7 +118,8 @@ function SalesReturnsPage() {
       }
 
       setReturns(
-        Array.isArray(data) ? data : data.results || []
+      [...(Array.isArray(data) ? data : data.results || [])]
+        .sort((a, b) => b.id - a.id)
       );
     } catch (err) {
       setError(err.message);
@@ -302,31 +365,75 @@ useEffect(() => {
     }
   };
   const confirmReturn = async (id) => {
+  setSaving(true);
+  setError("");
+  setNotice("");
 
-    setSaving(true);
-    setError("");
-    setNotice("");
+  try {
+    await request(`/sales-returns/${id}/confirm/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        cash_box_id: selectedCashBox
+          ? Number(selectedCashBox)
+          : null,
+      }),
+    });
 
-    try {
-      await request(`/sales-returns/${id}/confirm/`, {
-        method: "POST",
-      });
+    setConfirmModal({
+      isOpen: false,
+      type: null,
+      id: null,
+    });
 
-      setNotice(
-        tr(
-          "تم تأكيد المرتجع وتحديث المخزون.",
-          "Return confirmed and inventory updated."
-        )
-      );
+    setNotice(
+      tr(
+        "تم تأكيد المرتجع وتحديث المخزون وتسجيل الاسترداد النقدي إن وجد.",
+        "Return confirmed, inventory updated, and cash refund recorded if applicable."
+      )
+    );
 
-      await loadReturns();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
+    await loadReturns();
+
+    return true;
+  } catch (err) {
+    setConfirmModal({
+        isOpen: false,
+        type: null,
+        id: null,
+    });
+
+    const match = err.message.match(
+        /Cannot return ([\d.]+) units\. Only ([\d.]+) units are available\./
+    );
+
+    if (match) {
+        setError(
+            tr(
+                `لا يمكن إرجاع الكمية المطلوبة (${Number(match[1])})، لأن الكمية المتاحة للإرجاع هي (${Number(match[2])}).`,
+                `Cannot return ${Number(match[1])} units. Only ${Number(match[2])} units are available.`
+            )
+        );
+    }  else if (
+    err.message.includes("Cash box is required for this refund.")
+    ) {
+        setError(
+            tr(
+                "يجب اختيار صندوق نقدي لاسترداد المبلغ للعميل.",
+                "Cash box is required for this refund."
+            )
+        );
+    } else {
+        setError(err.message);
     }
-  };
 
+    return false;
+} finally {
+    setSaving(false);
+}
+};
   const filteredReturns = returns.filter((item) => {
     const matchesSearch =
       String(item.id).includes(search) ||
@@ -712,13 +819,7 @@ useEffect(() => {
         type="button"
         className="edit-btn"
         disabled={saving}
-        onClick={() =>
-              setConfirmModal({
-                isOpen: true,
-                type: "confirm",
-                id: item.id,
-              })
-            }
+        onClick={() => openReturnConfirmation(item)}
       >
         {tr("تأكيد", "Confirm")}
       </button>
@@ -793,21 +894,58 @@ useEffect(() => {
     })
   }
   onConfirm={async () => {
-    const { type, id } = confirmModal;
+  const { type, id } = confirmModal;
 
+  if (type === "delete") {
     setConfirmModal({
       isOpen: false,
       type: null,
       id: null,
     });
 
-    if (type === "delete") {
-      await deleteReturn(id);
-    } else if (type === "confirm") {
-      await confirmReturn(id);
-    }
-  }}
-/>
+    await deleteReturn(id);
+  } else if (type === "confirm") {
+    await confirmReturn(id);
+  }
+}}
+>
+  {confirmModal.type === "confirm" && (
+  <div style={{ marginTop: "12px", textAlign: "start" }}>
+    <label htmlFor="return-cash-box">
+      {tr("صندوق الاسترداد النقدي", "Refund Cash Box")}
+    </label>
+
+    <select
+      id="return-cash-box"
+      value={selectedCashBox}
+      onChange={(e) => setSelectedCashBox(e.target.value)}
+      disabled={cashBoxesLoading || saving}
+      style={{
+        width: "100%",
+        padding: "10px",
+        marginTop: "8px",
+      }}
+    >
+      <option value="">
+        {tr("بدون اختيار صندوق", "No cash box selected")}
+      </option>
+
+      {cashBoxes.map((box) => (
+        <option key={box.id} value={box.id}>
+          {box.name}
+        </option>
+      ))}
+    </select>
+
+    <small>
+      {tr(
+        "اختيار الصندوق مطلوب فقط إذا كان هناك مبلغ مستحق للاسترداد.",
+        "A cash box is required only when a cash refund is due."
+      )}
+    </small>
+  </div>
+)}
+</ConfirmModal>
     </>
   );
 }

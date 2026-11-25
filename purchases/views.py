@@ -13,17 +13,35 @@ from .serializers import (
     PurchaseInvoiceCreateSerializer,
     PurchasePaymentSerializer,
 )
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import render
 from django.db.models import Sum
 from rest_framework.decorators import api_view
 from purchases.models import PurchaseInvoice
 from sales.models import SalesInvoice
 from returns.services import get_available_return_quantity
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import PermissionDenied
 class PurchaseInvoiceViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
-
     def list(self, request):
-        invoices = PurchaseInvoice.objects.all().order_by("-id")
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        )
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied("No active organization.")
+
+        invoices = PurchaseInvoice.objects.filter(
+            branch__organization=membership.organization
+        ).order_by("-id")
 
         data = []
 
@@ -60,7 +78,24 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
         return Response(data)
 
     def retrieve(self, request, pk=None):
-        invoice = PurchaseInvoice.objects.get(pk=pk)
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        )
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied("No active organization.")
+
+        invoice = get_object_or_404(
+            PurchaseInvoice,
+            pk=pk,
+            branch__organization=membership.organization
+        )
 
         if invoice.payment_type == "cash" and invoice.status == "paid":
             total_paid = invoice.total_amount_usd
@@ -184,13 +219,31 @@ def last_purchase_price(request, item_id):
 class PurchasePaymentViewSet(viewsets.ModelViewSet):
     queryset = PurchasePayment.objects.all().order_by("-payment_date")
     serializer_class = PurchasePaymentSerializer
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def purchase_payment_receipt_print(
         request,
         payment_id
     ):
 
-        payment =PurchasePayment.objects.get(
-            pk=payment_id
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        )
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied("No active organization.")
+
+        payment = get_object_or_404(
+            PurchasePayment.objects.select_related("invoice"),
+            pk=payment_id,
+            invoice__branch__organization=membership.organization
         )
 
         invoice =payment.invoice

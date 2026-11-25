@@ -64,12 +64,12 @@ function LoginPage({ onLogin }) {
           return;
         }
 
-        localStorage.setItem(
+       sessionStorage.setItem(
           "access_token",
           data.access
         );
 
-        localStorage.setItem(
+        sessionStorage.setItem(
           "refresh_token",
           data.refresh
         );
@@ -78,6 +78,8 @@ function LoginPage({ onLogin }) {
           t("login_successful")
         );
 
+        // onLogin();
+      
         onLogin();
       })
       .catch((err) => {
@@ -144,12 +146,16 @@ function LoginPage({ onLogin }) {
         return;
       }
 
-      localStorage.setItem(
+     sessionStorage.setItem(
         "access_token",
         data.access
       );
+      console.log("LOGIN STORAGE DEBUG:", {
+        tokenSaved: !!sessionStorage.getItem("access_token"),
+        tokenLength: sessionStorage.getItem("access_token")?.length || 0
+      });
 
-      localStorage.setItem(
+      sessionStorage.setItem(
         "refresh_token",
         data.refresh
       );

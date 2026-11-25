@@ -17,7 +17,7 @@ function SalesInvoicesPage({
   const [selectedPaymentType, setSelectedPaymentType] = useState("all");
   useEffect(() => {
 
-    const token = localStorage.getItem("access_token");
+    const token = sessionStorage.getItem("access_token");
 
     apiFetch("/sales-invoices/")
       .then((res) => res.json())

@@ -1,13 +1,15 @@
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-
+from rest_framework.exceptions import PermissionDenied
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-
+from django.shortcuts import render
+from rest_framework.exceptions import NotFound
+from .models import SalesReturnRefund
 from .models import SalesReturn, PurchaseReturn
 from .serializers import (
     SalesReturnSerializer,
@@ -65,17 +67,100 @@ class SalesReturnViewSet(BaseReturnViewSet):
         .all()
     )
     serializer_class = SalesReturnSerializer
+    def get_queryset(self):
+        membership = getattr(
+            self.request.user,
+            "organization_membership",
+            None
+        )
 
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied("No active organization.")
+
+        return (
+            SalesReturn.objects
+            .filter(
+                invoice__branch__organization=membership.organization
+            )
+            .select_related("invoice", "created_by")
+            .prefetch_related("items")
+        )
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):
         try:
-            sales_return = confirm_sales_return(pk)
+            sales_return = self.get_object()
+
+            cash_box_id = request.data.get("cash_box_id")
+
+            if cash_box_id is not None:
+                try:
+                    cash_box_id = int(cash_box_id)
+                    if cash_box_id <= 0:
+                        raise ValueError()
+                except (TypeError, ValueError):
+                    raise ValidationError({
+                        "cash_box_id": "Invalid cash box ID."
+                    })
+
+            sales_return = confirm_sales_return(
+                sales_return.pk,
+                cash_box_id=cash_box_id
+            )
+
         except DjangoValidationError as exc:
             raise ValidationError(exc.messages)
 
         serializer = self.get_serializer(sales_return)
-        return Response(serializer.data, status=status.HTTP_200_OK)
 
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="refund-receipt"
+    )
+    def refund_receipt(self, request, pk=None):
+        sales_return = self.get_object()
+
+        if sales_return.status != "confirmed":
+            raise NotFound("Confirmed sales return not found.")
+
+        refunds = (
+            SalesReturnRefund.objects
+            .filter(sales_return=sales_return)
+            .select_related("cash_box", "cash_transaction")
+            .order_by("id")
+        )
+
+        if not refunds.exists():
+            raise NotFound(
+                "No cash refund exists for this sales return."
+            )
+
+        language = request.query_params.get("lang", "ar")
+
+        if language not in ("ar", "en"):
+            language = "ar"
+
+        return render(
+            request,
+            "receipts/sales_return_refund_receipt.html",
+            {
+                "sales_return": sales_return,
+                "invoice": sales_return.invoice,
+                "refunds": refunds,
+                "total_refunded": sum(
+                    refund.amount for refund in refunds
+                ),
+                "language": language,
+            }
+        )
 
 class PurchaseReturnViewSet(BaseReturnViewSet):
     queryset = (

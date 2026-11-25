@@ -14,11 +14,19 @@ from purchases.models import PurchaseInvoice
 from .models import SalesPayment
 from .serializers import SalesPaymentSerializer
 from items.models import Item
-
+from rest_framework.decorators import api_view
+from django.shortcuts import get_object_or_404
+from rest_framework.decorators import permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
-
-
+from returns.models import SalesReturnRefund
+from rest_framework.decorators import action
+from decimal import Decimal
+from returns.models import SalesReturnItem
+from django.db.models import OuterRef, Subquery
+from django.db.models.functions import Coalesce
+from django.db.models import Q, Value
+from rest_framework.exceptions import ValidationError
 class SalesInvoiceViewSet(viewsets.ModelViewSet):
     queryset = SalesInvoice.objects.none()
     serializer_class = SalesInvoiceSerializer
@@ -49,6 +57,52 @@ class SalesInvoiceViewSet(viewsets.ModelViewSet):
         serializer.save(
             created_by=self.request.user
         )
+    @action(detail=True, methods=["get"], url_path="cash-receipt")
+    def cash_receipt(self, request, pk=None):
+        invoice = self.get_object()
+
+        if invoice.payment_type != "cash":
+            raise ValidationError({
+                "detail": "This invoice is not a cash sale."
+            })
+
+        if not invoice.is_applied:
+            raise ValidationError({
+                "detail": "This invoice is not applied."
+            })
+
+        language = request.query_params.get("lang", "ar")
+
+        if language not in ("ar", "en"):
+            language = "ar"
+
+        items = invoice.items.select_related("item").all()
+
+        automatic_payments = invoice.payments.filter(
+            notes="Automatic payment for cash sale"
+        )
+
+        cash_received = None
+
+        if automatic_payments.count() == 1:
+            cash_received = automatic_payments.first().amount
+
+        created_by_name = (
+            invoice.created_by.get_full_name()
+            or invoice.created_by.get_username()
+        ) if invoice.created_by else "-"
+
+        return render(
+            request,
+            "receipts/cash_sale_receipt.html",
+            {
+                "invoice": invoice,
+                "items": items,
+                "language": language,
+                "cash_received": cash_received,
+                "created_by_name": created_by_name,
+            }
+        )
     def update(self, request, *args, **kwargs):
         from rest_framework.exceptions import MethodNotAllowed
         raise MethodNotAllowed(
@@ -73,11 +127,33 @@ from django.shortcuts import render
 from .models import SalesInvoice
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def sales_invoice_print(request, invoice_id):
-    invoice = SalesInvoice.objects.get(pk=invoice_id)
-    return render(request, "invoices/sales_invoice_print.html", {
-        "invoice": invoice
-    })
+    membership = getattr(
+        request.user,
+        "organization_membership",
+        None
+    )
+
+    if (
+        membership is None
+        or not membership.is_active
+        or not membership.organization.is_active
+    ):
+        raise PermissionDenied("No active organization.")
+
+    invoice = get_object_or_404(
+        SalesInvoice,
+        pk=invoice_id,
+        branch__organization=membership.organization
+    )
+
+    return render(
+        request,
+        "invoices/sales_invoice_print.html",
+        {"invoice": invoice}
+    )
 class SalesRepresentativeViewSet(viewsets.ModelViewSet):
     queryset = SalesRepresentative.objects.none()
     serializer_class = SalesRepresentativeSerializer
@@ -116,7 +192,6 @@ class SalesRepresentativeViewSet(viewsets.ModelViewSet):
         serializer.save(
             organization=self.get_organization()
         )
-from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from inventory.models import Inventory
@@ -280,22 +355,55 @@ def receivables_payables(request):
         or 0
 
     })
-class SalesPaymentViewSet(
-    viewsets.ModelViewSet
-):
+class SalesPaymentViewSet(viewsets.ModelViewSet):
+    http_method_names = ["get", "post", "head", "options"]
+    serializer_class = SalesPaymentSerializer
+    permission_classes = [IsAuthenticated]
 
-    queryset = (
-        SalesPayment.objects.all()
-        .order_by("-payment_date")
-    )
+    def get_queryset(self):
+        membership = getattr(
+            self.request.user,
+            "organization_membership",
+            None
+        )
 
-    serializer_class = (
-        SalesPaymentSerializer
-    )
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied("No active organization.")
+
+        return (
+            SalesPayment.objects
+            .filter(
+                invoice__branch__organization=membership.organization
+            )
+            .order_by("-payment_date")
+        )
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def sales_payment_receipt_print(request, payment_id):
-    payment = SalesPayment.objects.select_related(
-        "invoice", "cash_box"
-    ).get(pk=payment_id)
+    membership = getattr(
+        request.user,
+        "organization_membership",
+        None
+    )
+
+    if (
+        membership is None
+        or not membership.is_active
+        or not membership.organization.is_active
+    ):
+        raise PermissionDenied("No active organization.")
+
+    payment = get_object_or_404(
+        SalesPayment.objects.select_related(
+            "invoice", "cash_box"
+        ),
+        pk=payment_id,
+        invoice__branch__organization=membership.organization
+    )
 
     invoice = payment.invoice
 
@@ -306,7 +414,32 @@ def sales_payment_receipt_print(request, payment_id):
         or 0
     )
 
-    remaining = invoice.total_amount_usd - total_paid
+    total_returned = (
+    invoice.returns.filter(
+        status="confirmed"
+    ).aggregate(
+        total=Sum("total_amount_usd")
+        )["total"] or 0
+    )
+
+    from returns.models import SalesReturnRefund
+
+    total_refunded = (
+        SalesReturnRefund.objects.filter(
+            sales_return__invoice=invoice,
+            sales_return__status="confirmed",
+        ).aggregate(
+            total=Sum("amount")
+        )["total"] or 0
+    )
+
+    remaining = max(
+        invoice.total_amount_usd
+        - total_returned
+        - total_paid
+        + total_refunded,
+        0
+    )
 
     cash_box_name = (
         payment.cash_box.name
@@ -324,46 +457,55 @@ def sales_payment_receipt_print(request, payment_id):
         "remaining": remaining,
         "cash_box_name": cash_box_name,
         "language": language,
+        "total_returned": total_returned,
     })
+
 @api_view(["GET"])
 def receivables_payables(request):
 
     sales_total = 0
 
-    for invoice in SalesInvoice.objects.exclude(status="paid"):
+    for invoice in SalesInvoice.objects.all():
 
         paid = (
-
             invoice.payments.aggregate(
                 total=Sum("amount")
-            )["total"]
+            )["total"] or 0
+        )
 
-            or 0
+        total_returned = (
+            invoice.returns.filter(
+                status="confirmed"
+            ).aggregate(
+                total=Sum("total_amount_usd")
+            )["total"] or 0
+        )
 
+        total_refunded = (
+            SalesReturnRefund.objects.filter(
+                sales_return__invoice=invoice
+            ).aggregate(
+                total=Sum("amount")
+            )["total"] or 0
         )
 
         remaining = (
             invoice.total_amount_usd
+            - total_returned
             - paid
+            + total_refunded
         )
 
-        sales_total += max(
-            remaining,
-            0
-        )
+        sales_total += max(remaining, 0)
 
     purchase_total = 0
 
     for invoice in PurchaseInvoice.objects.all():
 
         paid = (
-
             invoice.payments.aggregate(
                 total=Sum("amount")
-            )["total"]
-
-            or 0
-
+            )["total"] or 0
         )
 
         remaining = (
@@ -377,14 +519,10 @@ def receivables_payables(request):
         )
 
     return Response({
-
-        "receivables":
-        sales_total,
-
-        "payables":
-        purchase_total
-
+        "receivables": sales_total,
+        "payables": purchase_total
     })
+     
 
 from django.db.models import F, Min, Max, Count, Sum, DecimalField, ExpressionWrapper
 from django.utils.dateparse import parse_date
@@ -413,21 +551,7 @@ def sales_average_price_report(request):
             invoice__customer_id=customer_id
         )
 
-    # فلترة من تاريخ
-    if date_from:
-        parsed_from = parse_date(date_from)
-
-        if not parsed_from:
-            return Response(
-                {"detail": "Invalid date_from"},
-                status=400
-            )
-
-        queryset = queryset.filter(
-            invoice__invoice_date__date__gte=parsed_from
-        )
-
-    # فلترة إلى تاريخ
+        # فلترة إلى تاريخ
     if date_to:
         parsed_to = parse_date(date_to)
 
@@ -441,16 +565,59 @@ def sales_average_price_report(request):
             invoice__invoice_date__date__lte=parsed_to
         )
 
+    # احتساب المرتجعات المؤكدة
+    confirmed_returns = SalesReturnItem.objects.filter(
+        invoice_item_id=OuterRef("pk"),
+        sales_return__status="confirmed"
+    )
+
+    if date_to:
+        confirmed_returns = confirmed_returns.filter(
+            Q(
+                sales_return__confirmed_at__date__lte=parsed_to
+            ) |
+            Q(
+                sales_return__confirmed_at__isnull=True,
+                sales_return__return_date__date__lte=parsed_to
+            )
+        )
+
+    returned_quantity_subquery = (
+        confirmed_returns
+        .order_by()
+        .values("invoice_item_id")
+        .annotate(total_returned=Sum("quantity"))
+        .values("total_returned")[:1]
+    )
+
+    queryset = queryset.annotate(
+        returned_quantity=Coalesce(
+            Subquery(
+                returned_quantity_subquery,
+                output_field=DecimalField(
+                    max_digits=18,
+                    decimal_places=2
+                )
+            ),
+            Value(Decimal("0.00")),
+            output_field=DecimalField(
+                max_digits=18,
+                decimal_places=2
+            )
+        )
+    ).annotate(
+        net_quantity=F("quantity") - F("returned_quantity")
+    )
     queryset = queryset.annotate(
         total_line_usd=ExpressionWrapper(
-            F("quantity") * F("unit_price_usd"),
+            F("net_quantity") * F("unit_price_usd"),
             output_field=DecimalField(
                 max_digits=28,
                 decimal_places=4
             )
         ),
         total_line_syp=ExpressionWrapper(
-            F("quantity") * F("unit_price_syp"),
+            F("net_quantity") * F("unit_price_syp"),
             output_field=DecimalField(
                 max_digits=28,
                 decimal_places=4
@@ -466,18 +633,34 @@ def sales_average_price_report(request):
         )
         .annotate(
             total_quantity=Sum("quantity"),
+            total_returned_quantity=Sum("returned_quantity"),
+            total_net_quantity=Sum("net_quantity"),
+
             total_sales_usd=Sum("total_line_usd"),
             total_sales_syp=Sum("total_line_syp"),
 
-            min_price_usd=Min("unit_price_usd"),
-            max_price_usd=Max("unit_price_usd"),
+            min_price_usd=Min(
+                "unit_price_usd",
+                filter=Q(net_quantity__gt=0)
+            ),
+            max_price_usd=Max(
+                "unit_price_usd",
+                filter=Q(net_quantity__gt=0)
+            ),
 
-            min_price_syp=Min("unit_price_syp"),
-            max_price_syp=Max("unit_price_syp"),
+            min_price_syp=Min(
+                "unit_price_syp",
+                filter=Q(net_quantity__gt=0)
+            ),
+            max_price_syp=Max(
+                "unit_price_syp",
+                filter=Q(net_quantity__gt=0)
+            ),
 
             invoice_count=Count(
                 "invoice_id",
-                distinct=True
+                distinct=True,
+                filter=Q(net_quantity__gt=0)
             ),
         )
         .order_by("item__name")
@@ -486,38 +669,36 @@ def sales_average_price_report(request):
     result = []
 
     for row in rows:
-        quantity = row["total_quantity"] or 0
-        total_usd = row["total_sales_usd"] or 0
-        total_syp = row["total_sales_syp"] or 0
+        quantity = row["total_quantity"] or Decimal("0")
+        returned = row["total_returned_quantity"] or Decimal("0")
+        net_quantity = row["total_net_quantity"] or Decimal("0")
+
+        total_usd = row["total_sales_usd"] or Decimal("0")
+        total_syp = row["total_sales_syp"] or Decimal("0")
 
         result.append({
             "item_id": row["item_id"],
             "item_name": row["item__name"],
 
             "total_quantity": quantity,
+            "returned_quantity": returned,
+            "net_quantity": net_quantity,
 
             "average_price_usd":
-                total_usd / quantity
-                if quantity else 0,
+                total_usd / net_quantity
+                if net_quantity > 0 else None,
 
             "average_price_syp":
-                total_syp / quantity
-                if quantity else 0,
+                total_syp / net_quantity
+                if net_quantity > 0 else None,
 
-            "min_price_usd":
-                row["min_price_usd"] or 0,
+            "min_price_usd": row["min_price_usd"],
+            "max_price_usd": row["max_price_usd"],
 
-            "max_price_usd":
-                row["max_price_usd"] or 0,
+            "min_price_syp": row["min_price_syp"],
+            "max_price_syp": row["max_price_syp"],
 
-            "min_price_syp":
-                row["min_price_syp"] or 0,
-
-            "max_price_syp":
-                row["max_price_syp"] or 0,
-
-            "invoice_count":
-                row["invoice_count"],
+            "invoice_count": row["invoice_count"],
         })
 
     return Response(result)

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+{% load tz %}
+<html lang="{{ language }}"
+      dir="{% if language == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="UTF-8">
+
+  <title>
+    {% if language == 'ar' %}
+      سند صرف مصروف
+    {% else %}
+      Expense Voucher
+    {% endif %}
+  </title>
+
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f4f6f8;
+      color: #253344;
+      padding: 24px;
+    }
+
+    .receipt {
+      max-width: 760px;
+      margin: auto;
+      background: white;
+      padding: 32px;
+      border-radius: 12px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #087f8c;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #667085;
+    }
+
+    .details {
+      margin: 28px 0;
+    }
+
+    .detail {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #e5e7eb;
+      gap: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .amount {
+      margin-top: 24px;
+      padding: 20px;
+      background: #eaf7f7;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: #087f8c;
+    }
+
+    .actions {
+      text-align: center;
+      margin-top: 28px;
+    }
+
+    button {
+      background: #087f8c;
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .receipt {
+        padding: 12px;
+      }
+
+      .actions {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="receipt">
+
+    <h1>
+      {% if language == 'ar' %}
+        سند صرف مصروف
+      {% else %}
+        Expense Voucher
+      {% endif %}
+    </h1>
+
+    <p class="subtitle">EMESA BUSINESS</p>
+
+    <div class="details">
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            رقم السند
+          {% else %}
+            Voucher Number
+          {% endif %}
+        </span>
+        <strong dir="ltr">
+          EXP-{{ expense.id|stringformat:"04d" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            التاريخ
+          {% else %}
+            Date
+          {% endif %}
+        </span>
+        <strong dir="ltr">
+          {{ expense.expense_date|localtime|date:"Y-m-d H:i" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            تصنيف المصروف
+          {% else %}
+            Expense Category
+          {% endif %}
+        </span>
+        <strong>
+          {{ expense.category.name|default:"-" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            الفرع
+          {% else %}
+            Branch
+          {% endif %}
+        </span>
+        <strong>
+          {{ expense.branch.name|default:"-" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            الصندوق
+          {% else %}
+            Cash Box
+          {% endif %}
+        </span>
+        <strong>
+          {{ expense.cash_box.name|default:"-" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            سجل بواسطة
+          {% else %}
+            Created By
+          {% endif %}
+        </span>
+        <strong>
+          {{ created_by_name|default:"-" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            الملاحظات
+          {% else %}
+            Notes
+          {% endif %}
+        </span>
+        <strong>
+          {{ expense.notes|default:"-" }}
+        </strong>
+      </div>
+
+    </div>
+
+    <div class="amount">
+
+      {% if language == 'ar' %}
+        المبلغ المصروف
+      {% else %}
+        Expense Amount
+      {% endif %}
+
+      <div dir="ltr">
+        {% if expense.currency == "USD" %}
+          ${{ expense.amount|floatformat:2 }}
+        {% else %}
+          {{ expense.amount|floatformat:2 }}
+          {{ expense.currency }}
+        {% endif %}
+      </div>
+
+    </div>
+
+    <div class="actions">
+      <button onclick="window.print()">
+        {% if language == 'ar' %}
+          طباعة السند
+        {% else %}
+          Print Voucher
+        {% endif %}
+      </button>
+    </div>
+
+  </div>
+</body>
+</html>

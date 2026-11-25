@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+{% load tz %}
+<html lang="{% if language == 'ar' %}ar{% else %}en{% endif %}"
+      dir="{% if language == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="UTF-8">
+  <title>
+    {% if language == 'ar' %}إيصال استرداد نقدي{% else %}Cash Refund Receipt{% endif %}
+  </title>
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f4f6f8;
+      color: #253344;
+      padding: 24px;
+    }
+    .receipt {
+      max-width: 760px;
+      margin: auto;
+      background: white;
+      padding: 32px;
+      border-radius: 12px;
+    }
+    h1 { text-align: center; color: #087f8c; }
+    .subtitle { text-align: center; color: #667085; }
+    .details { margin: 28px 0; }
+    .detail {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #e5e7eb;
+      gap: 16px;
+    }
+    .amount {
+      margin-top: 24px;
+      padding: 20px;
+      background: #eaf7f7;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: #087f8c;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #e5e7eb;
+      text-align: center;
+    }
+    th { background: #f1f5f9; }
+    .actions { text-align: center; margin-top: 28px; }
+    button {
+      background: #087f8c;
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    @media print {
+      body { background: white; padding: 0; }
+      .receipt { padding: 12px; }
+      .actions { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <h1>
+      {% if language == 'ar' %}
+        إيصال استرداد نقدي
+      {% else %}
+        Cash Refund Receipt
+      {% endif %}
+    </h1>
+
+    <p class="subtitle">EMESA BUSINESS</p>
+
+    <div class="details">
+      <div class="detail">
+        <span>{% if language == 'ar' %}رقم المرتجع{% else %}Return Number{% endif %}</span>
+        <strong>SR-{{ sales_return.id|stringformat:"04d" }}</strong>
+      </div>
+      <div class="detail">
+  <span>
+    {% if language == 'ar' %}
+      تاريخ تأكيد المرتجع
+    {% else %}
+      Return Confirmation Date
+    {% endif %}
+  </span>
+
+  <strong dir="ltr">
+    {% if sales_return.confirmed_at %}
+      {{ sales_return.confirmed_at|localtime|date:"Y-m-d H:i" }}
+    {% else %}
+      -
+    {% endif %}
+  </strong>
+</div>
+      <div class="detail">
+        <span>{% if language == 'ar' %}رقم الفاتورة{% else %}Invoice Number{% endif %}</span>
+        <strong>SI-{{ invoice.id|stringformat:"04d" }}</strong>
+      </div>
+
+      <div class="detail">
+        <span>{% if language == 'ar' %}العميل{% else %}Customer{% endif %}</span>
+        <strong>{{ invoice.customer.name|default:"-" }}</strong>
+      </div>
+
+      <div class="detail">
+        <span>{% if language == 'ar' %}الفرع{% else %}Branch{% endif %}</span>
+        <strong>{{ invoice.branch.name|default:"-" }}</strong>
+      </div>
+    </div>  
+
+<h3>
+  {% if language == 'ar' %}
+    المواد المرتجعة
+  {% else %}
+    Returned Items
+  {% endif %}
+</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th>
+        {% if language == 'ar' %}المادة{% else %}Item{% endif %}
+      </th>
+      <th>
+        {% if language == 'ar' %}الكمية{% else %}Quantity{% endif %}
+      </th>
+      <th>
+        {% if language == 'ar' %}سعر الوحدة USD{% else %}Unit Price USD{% endif %}
+      </th>
+      <th>
+        {% if language == 'ar' %}الإجمالي USD{% else %}Total USD{% endif %}
+      </th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for return_item in sales_return.items.all %}
+      <tr>
+        <td>{{ return_item.invoice_item.item.name }}</td>
+        <td>{{ return_item.quantity|floatformat:2 }}</td>
+        <td>${{ return_item.unit_price_usd|floatformat:2 }}</td>
+        <td>
+          {% widthratio return_item.quantity 1 return_item.unit_price_usd as line_total %}
+          ${{ line_total }}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="detail">
+  <span>
+    {% if language == 'ar' %}
+      إجمالي قيمة المرتجع
+    {% else %}
+      Total Return Value
+    {% endif %}
+  </span>
+  <strong>${{ sales_return.total_amount_usd|floatformat:2 }}</strong>
+</div>
+
+    <h3>{% if language == 'ar' %}تفاصيل الاسترداد{% else %}Refund Details{% endif %}</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>{% if language == 'ar' %}التاريخ{% else %}Date{% endif %}</th>
+          <th>{% if language == 'ar' %}الصندوق{% else %}Cash Box{% endif %}</th>
+          <th>{% if language == 'ar' %}المبلغ USD{% else %}Amount USD{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for refund in refunds %}
+          <tr>
+            <td>{{ refund.created_at|localtime|date:"Y-m-d H:i" }}</td>
+            <td>{{ refund.cash_box.name }}</td>
+            <td>${{ refund.amount|floatformat:2 }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="amount">
+      {% if language == 'ar' %}إجمالي المبلغ المسترد{% else %}Total Cash Refunded{% endif %}
+      <div>${{ total_refunded|floatformat:2 }}</div>
+    </div>
+
+    <div class="actions">
+      <button onclick="window.print()">
+        {% if language == 'ar' %}طباعة الإيصال{% else %}Print Receipt{% endif %}
+      </button>
+    </div>
+  </div>
+</body>
+</html>

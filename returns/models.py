@@ -18,6 +18,10 @@ class SalesReturn(models.Model):
         related_name="returns"
     )
     return_date = models.DateTimeField(auto_now_add=True)
+    confirmed_at = models.DateTimeField(
+    null=True,
+    blank=True
+)
     reason = models.TextField(blank=True)
     status = models.CharField(
         max_length=20,
@@ -40,7 +44,39 @@ class SalesReturn(models.Model):
     def __str__(self):
         return f"Sales Return {self.id} - Invoice {self.invoice_id}"
 
+class SalesReturnRefund(models.Model):
+    sales_return = models.ForeignKey(
+        SalesReturn,
+        on_delete=models.PROTECT,
+        related_name="refunds"
+    )
 
+    cash_box = models.ForeignKey(
+        "cashboxes.CashBox",
+        on_delete=models.PROTECT
+    )
+
+    amount = models.DecimalField(
+        max_digits=18,
+        decimal_places=2
+    )
+
+    cash_transaction = models.OneToOneField(
+        "cashboxes.CashBoxTransaction",
+        on_delete=models.PROTECT,
+        related_name="sales_return_refund"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    def __str__(self):
+        return (
+            f"Refund {self.id} - "
+            f"Sales Return {self.sales_return_id} - "
+            f"{self.amount}"
+        )
 class SalesReturnItem(models.Model):
     sales_return = models.ForeignKey(
         SalesReturn,
@@ -78,6 +114,7 @@ class PurchaseReturn(models.Model):
         related_name="returns"
     )
     return_date = models.DateTimeField(auto_now_add=True)
+    
     reason = models.TextField(blank=True)
     status = models.CharField(
         max_length=20,

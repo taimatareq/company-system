@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+{% load tz %}
+<html lang="{{ language }}"
+      dir="{% if language == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="UTF-8">
+
+  <title>
+    {% if language == 'ar' %}
+      فاتورة بيع نقدي
+    {% else %}
+      Cash Sale Invoice
+    {% endif %}
+  </title>
+
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f4f6f8;
+      color: #253344;
+      padding: 24px;
+    }
+
+    .receipt {
+      max-width: 760px;
+      margin: auto;
+      background: white;
+      padding: 32px;
+      border-radius: 12px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #087f8c;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #667085;
+    }
+
+    .details {
+      margin: 28px 0;
+    }
+
+    .detail {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #e5e7eb;
+      gap: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 24px 0;
+      font-size: 14px;
+    }
+
+    th {
+      background: #eaf7f7;
+      color: #087f8c;
+      padding: 12px;
+      text-align: center;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: center;
+    }
+
+    .summary {
+      margin-top: 24px;
+    }
+
+    .amount {
+      margin-top: 24px;
+      padding: 20px;
+      background: #eaf7f7;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: #087f8c;
+    }
+
+    .actions {
+      text-align: center;
+      margin-top: 28px;
+    }
+
+    button {
+      background: #087f8c;
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .receipt {
+        padding: 12px;
+      }
+
+      .actions {
+        display: none;
+      }
+
+      tr {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="receipt">
+
+    <h1>
+      {% if language == 'ar' %}
+        فاتورة بيع نقدي
+      {% else %}
+        Cash Sale Invoice
+      {% endif %}
+    </h1>
+
+    <p class="subtitle">EMESA BUSINESS</p>
+
+    <div class="details">
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            رقم الفاتورة
+          {% else %}
+            Invoice Number
+          {% endif %}
+        </span>
+
+        <strong dir="ltr">
+          SI-{{ invoice.id|stringformat:"04d" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            التاريخ
+          {% else %}
+            Date
+          {% endif %}
+        </span>
+
+        <strong dir="ltr">
+          {{ invoice.invoice_date|localtime|date:"Y-m-d H:i" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            العميل
+          {% else %}
+            Customer
+          {% endif %}
+        </span>
+
+        <strong>
+          {{ invoice.customer.name|default:"-" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            الفرع
+          {% else %}
+            Branch
+          {% endif %}
+        </span>
+
+        <strong>
+          {{ invoice.branch.name|default:"-" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            المستودع
+          {% else %}
+            Warehouse
+          {% endif %}
+        </span>
+
+        <strong>
+          {{ invoice.warehouse.name|default:"-" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            الصندوق
+          {% else %}
+            Cash Box
+          {% endif %}
+        </span>
+
+        <strong>
+          {{ invoice.cash_box.name|default:"-" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            سجل بواسطة
+          {% else %}
+            Created By
+          {% endif %}
+        </span>
+
+        <strong>
+          {{ created_by_name|default:"-" }}
+        </strong>
+      </div>
+
+    </div>
+
+    <h3>
+      {% if language == 'ar' %}
+        تفاصيل الأصناف
+      {% else %}
+        Invoice Items
+      {% endif %}
+    </h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>
+            {% if language == 'ar' %}
+              الصنف
+            {% else %}
+              Item
+            {% endif %}
+          </th>
+
+          <th>
+            {% if language == 'ar' %}
+              الكمية
+            {% else %}
+              Quantity
+            {% endif %}
+          </th>
+
+          <th>
+            {% if language == 'ar' %}
+              سعر الوحدة
+            {% else %}
+              Unit Price
+            {% endif %}
+          </th>
+
+          <th>
+            {% if language == 'ar' %}
+              الإجمالي
+            {% else %}
+              Total
+            {% endif %}
+          </th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for line in items %}
+        <tr>
+          <td>{{ line.item.name }}</td>
+
+          <td dir="ltr">
+            {{ line.quantity|floatformat:-2 }}
+          </td>
+
+          <td dir="ltr">
+            ${{ line.unit_price_usd|floatformat:2 }}
+          </td>
+
+          <td dir="ltr">
+            ${{ line.line_total_usd|floatformat:2 }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="summary">
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            إجمالي الفاتورة الأصلية
+          {% else %}
+            Original Invoice Total
+          {% endif %}
+        </span>
+
+        <strong dir="ltr">
+          ${{ invoice.total_amount_usd|floatformat:2 }}
+        </strong>
+      </div>
+
+    </div>
+
+    <div class="amount">
+
+      {% if language == 'ar' %}
+        المبلغ المقبوض عند البيع
+      {% else %}
+        Cash Received at Sale
+      {% endif %}
+
+      <div dir="ltr">
+        {% if cash_received is not None %}
+          ${{ cash_received|floatformat:2 }}
+        {% else %}
+          —
+        {% endif %}
+      </div>
+
+    </div>
+
+    {% if cash_received is None %}
+      <p class="subtitle">
+        {% if language == 'ar' %}
+          لا يوجد سجل مؤكد للدفعة النقدية الأصلية.
+        {% else %}
+          No verified original cash payment record.
+        {% endif %}
+      </p>
+    {% endif %}
+
+    <div class="actions">
+      <button onclick="window.print()">
+        {% if language == 'ar' %}
+          طباعة الفاتورة
+        {% else %}
+          Print Invoice
+        {% endif %}
+      </button>
+    </div>
+
+  </div>
+</body>
+</html>

@@ -3,6 +3,10 @@ const API_BASE_URL = "http://127.0.0.1:8000/api";
 let refreshPromise = null;
 
 const clearSession = () => {
+  sessionStorage.removeItem("access_token");
+  sessionStorage.removeItem("refresh_token");
+
+  // تنظيف التوكنات القديمة
   localStorage.removeItem("access_token");
   localStorage.removeItem("refresh_token");
   localStorage.removeItem("currentUser");
@@ -12,8 +16,7 @@ const clearSession = () => {
 };
 
 const refreshAccessToken = async () => {
-  const refreshToken = localStorage.getItem("refresh_token");
-
+  const refreshToken = sessionStorage.getItem("refresh_token");
   if (!refreshToken) {
     return null;
   }
@@ -39,7 +42,7 @@ const refreshAccessToken = async () => {
     const data = await response.json();
 
     if (data.access) {
-      localStorage.setItem("access_token", data.access);
+      sessionStorage.setItem("access_token", data.access);
       return data.access;
     }
 
@@ -61,8 +64,7 @@ const getNewAccessToken = async () => {
 };
 
 export async function apiFetch(endpoint, options = {}) {
-  const token = localStorage.getItem("access_token");
-
+  const token = sessionStorage.getItem("access_token");
   const isFormData = options.body instanceof FormData;
 
   const headers = {

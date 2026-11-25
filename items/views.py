@@ -6,7 +6,8 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from .models import Item
 from .serializers import ItemSerializer
-
+from django.db.models.deletion import ProtectedError
+from rest_framework.exceptions import ValidationError
 
 class ItemViewSet(viewsets.ModelViewSet):
     serializer_class = ItemSerializer
@@ -65,7 +66,14 @@ class ItemViewSet(viewsets.ModelViewSet):
                 "Only company admins can manage items."
             )
 
-
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError:
+            raise ValidationError({
+                "detail": "Cannot delete this item because it is linked to existing transactions.",
+                "code": "item_has_transactions"
+            })
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def item_price(request):

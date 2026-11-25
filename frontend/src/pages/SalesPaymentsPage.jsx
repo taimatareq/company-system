@@ -63,7 +63,7 @@ function SalesPaymentsPage() {
     );
 
     setRemaining(
-    total-paid
+      Number(selectedInvoice.remaining ?? 0)
     );
 
     },[
@@ -142,6 +142,13 @@ const handleSavePayment = async () => {
     });
     return;
   }
+  if (!/^\d+(\.\d{1,2})?$/.test(String(amount))) {
+  setAlertModal({
+    isOpen: true,
+    message: t("payment_max_two_decimals"),
+  });
+  return;
+  }
  if (!cashBox) {
   setAlertModal({
     isOpen: true,
@@ -197,11 +204,37 @@ const handleSavePayment = async () => {
 
   setSuccessModal({
     isOpen: true,
-    receiptUrl: `http://127.0.0.1:8000/api/sales-payments/${paymentData.id}/receipt/?lang=${lang}`,
-  });
+    receiptUrl: `/sales-payments/${paymentData.id}/receipt/?lang=${lang}`,  });
 };
-const handleViewReceipt = () => {
-  window.open(successModal.receiptUrl, "_blank");
+const handleViewReceipt = async () => {
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    setAlertModal({
+      isOpen: true,
+      message: "يرجى السماح بفتح النوافذ المنبثقة للطباعة",
+    });
+    return;
+  }
+
+  try {
+    const response = await apiFetch(successModal.receiptUrl);
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const html = await response.text();
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+  } catch (error) {
+    printWindow.close();
+    setAlertModal({
+      isOpen: true,
+      message: "تعذر فتح الإيصال. يرجى التحقق من صلاحيات المستخدم.",
+    });
+  }
 };
 
 const handleCloseSuccess = () => {
@@ -359,15 +392,18 @@ return (
           </label>
 
           <div className="payment-amount-row">
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={amount}
-              onChange={(e) =>
-                setAmount(e.target.value)
+           <input
+            type="text"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => {
+              const value = e.target.value;
+
+              if (/^\d*(\.\d{0,2})?$/.test(value)) {
+                setAmount(value);
               }
-            />
+            }}
+          />
 
             <button
               type="button"

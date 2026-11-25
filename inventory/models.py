@@ -21,9 +21,9 @@ class Inventory(models.Model):
     )
 
     item = models.ForeignKey(
-        Item,
-        on_delete=models.CASCADE
-    )
+    Item,
+    on_delete=models.PROTECT
+        )
 
     quantity = models.DecimalField(
         max_digits=10,

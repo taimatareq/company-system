@@ -262,9 +262,9 @@ const handleItemChange = (index, field, value) => {
     );
 
     if (itemAlreadyExists) {
-      alert(t("item_already_added"));
-      return;
-    }
+  setAlertMessage(t("item_already_added"));
+  return;
+}
   }
 
   const updatedItems = [...invoiceItems];
@@ -372,56 +372,86 @@ const totalSyp = invoiceItems.reduce(
 );
 const handleCreateInvoice = async () => {
   if (!branch) {
-  alert(t("please_select_branch"));
-  return;
+  setAlertMessage(t("please_select_branch"));  return;
 }
 
 if (!warehouse) {
-  alert(t("please_select_warehouse"));
+  setAlertMessage(t("please_select_warehouse"));
   return;
 }
 
 if (!customer) {
-  alert(t("please_select_customer"));
+  setAlertMessage(t("please_select_customer"));
   return;
 }
 if (paymentType === "cash" && !cashBox) {
-  alert(t("please_select_cash_box"));
+  setAlertMessage(t("please_select_cash_box"));
   return;
 }
 if (!exchangeRate) {
-  alert(t("please_select_exchange_rate"));
+  setAlertMessage(t("please_select_exchange_rate"));
   return;
 }
-if (paymentType === "credit" && !dueDate) {
-  alert(t("please_select_due_date"));
-  return;
+if (paymentType === "credit") {
+  if (!dueDate) {
+    setAlertMessage(t("please_select_due_date"));
+    return;
+  }
+
+  const today = new Date();
+  const todayString = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  if (dueDate < todayString) {
+    setAlertMessage(t("due_date_cannot_be_past"));
+    return;
+  }
 }
 if (invoiceItems.length === 0) {
-  alert(t("please_add_at_least_one_item"));
+  setAlertMessage(t("please_add_at_least_one_item"));
   return;
 }
 
-const invalidRow = invoiceItems.find(
+
+const invalidItem = invoiceItems.find(
+  (row) => !row.item
+);
+
+if (invalidItem) {
+  setAlertMessage(t("please_complete_invoice_items"));
+  return;
+}
+
+const invalidQuantity = invoiceItems.find(
   (row) =>
-    !row.item ||
-    Number(row.quantity) <= 0 ||
+    !Number.isSafeInteger(Number(row.quantity)) ||
+    Number(row.quantity) <= 0
+);
+
+if (invalidQuantity) {
+  setAlertMessage(t("quantity_must_be_positive_integer")); 
+   return;
+}
+
+const invalidPrice = invoiceItems.find(
+  (row) =>
+    String(row.unit_price_usd ?? "").trim() === "" ||
+    !Number.isFinite(Number(row.unit_price_usd)) ||
     Number(row.unit_price_usd) <= 0
 );
 
-if (invalidRow) {
-  alert(t("please_complete_invoice_items"));
+if (invalidPrice) {
+  setAlertMessage(t("unit_price_must_be_positive"));
   return;
 }
-  const token = localStorage.getItem("access_token");
-  if (
-    paymentType === "credit" &&
-    !dueDate
-  ) {
-    alert("Due date is required");
 
-    return;
-  }
+const token = sessionStorage.getItem("access_token");
+
+
+
   const payload = {
     branch: Number(branch),
     warehouse: Number(warehouse),
@@ -477,15 +507,45 @@ if (invalidRow) {
       }
     );
 
-    if (!response.ok) {
-      const errorData = await response.json();
+    
+if (!response.ok) {
+  let errorData;
 
-    console.log(errorData);
-
-    alert(JSON.stringify(errorData));
-
+  try {
+    errorData = await response.json();
+  } catch {
+    setAlertMessage(t("error_creating_invoice"));
     return;
-    }
+  }
+
+  console.error("Invoice creation error:", errorData);
+
+  const errorMessage =
+    typeof errorData === "string"
+      ? errorData
+      : typeof errorData?.detail === "string"
+        ? errorData.detail
+        : typeof errorData?.message === "string"
+          ? errorData.message
+          : Object.entries(errorData || {})
+              .map(([field, messages]) => {
+                const message = Array.isArray(messages)
+                  ? messages.join(", ")
+                  : typeof messages === "string"
+                    ? messages
+                    : JSON.stringify(messages);
+
+                return `${field}: ${message}`;
+              })
+              .join("\n");
+
+  setAlertMessage(
+    errorMessage || t("error_creating_invoice")
+  );
+
+  return;
+}
+
 
     setSuccessMessage(
       t("sales_invoice_created")
@@ -870,7 +930,7 @@ return(
       const data = await response.json();
 
       if (!response.ok || !data.exists || !data.item) {
-        alert(t("item_not_found"));
+        setAlertMessage(t("item_not_found"));
         input.value = "";
         return;
       }
@@ -887,7 +947,7 @@ return(
       );
 
 if (!warehouseItem) {
-  alert(t("item_not_found"));
+  setAlertMessage(t("item_not_found"));
   input.value = "";
   return;
 }
@@ -1048,28 +1108,30 @@ input.value = "";
 />
             </td>
 
-            <td>
-              <input
-  type="number"
-  min="0"
-  step="0.01"
-  value={row.unit_price_usd}
-  readOnly={!canOverrideSalePrice}
-  onChange={(e) => {
-    if (!canOverrideSalePrice) return;
+         
+<td>
+  <input
+    type="text"
+    inputMode="decimal"
+    
+    value={row.unit_price_usd}
+    readOnly={!canOverrideSalePrice}
+    onChange={(e) => {
+  if (!canOverrideSalePrice) return;
 
-    handleItemChange(
-      index,
-      "unit_price_usd",
-      e.target.value
-    );
-  }}
-  style={{
-    backgroundColor: canOverrideSalePrice ? "" : "#f3f4f6",
-    cursor: canOverrideSalePrice ? "text" : "not-allowed",
-  }}
-/>
-            </td>
+  const value = e.target.value;
+
+  if (/^\d*(\.\d{0,2})?$/.test(value)) {
+    handleItemChange(index, "unit_price_usd", value);
+  }
+}}  
+    style={{
+      backgroundColor: canOverrideSalePrice ? "" : "#f3f4f6",
+      cursor: canOverrideSalePrice ? "text" : "not-allowed",
+    }}
+  />
+</td>
+
 
             <td>
               <input

@@ -19,9 +19,9 @@ function ExpensesPage() {
   const [currency, setCurrency] = useState("USD");
   const [expenseDate, setExpenseDate] = useState("");
   const [notes, setNotes] = useState("");
-
-    const [error, setError] = useState("");
-    const [saving, setSaving] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const loadExpenses = async () => {
     try {
@@ -135,7 +135,7 @@ function ExpensesPage() {
         branch: Number(branch),
         cash_box: Number(cashBox),
         amount: amount,
-        currency: currency,
+        currency: editingExpense ? editingExpense.currency : "USD",
         expense_date: expenseDate,
         notes: notes.trim() || null,
       }),
@@ -159,9 +159,14 @@ function ExpensesPage() {
     setBranch("");
     setCashBox("");
     setAmount("");
-    setCurrency("USD");
     setExpenseDate("");
     setNotes("");
+    setSuccessMessage(
+      editingExpense
+        ? t("expense_updated_success")
+        : t("expense_created_success")
+    );
+
     setEditingExpense(null);
     setError("");
     setShowModal(false);
@@ -202,7 +207,6 @@ function ExpensesPage() {
     setBranch("");
     setCashBox("");
     setAmount("");
-    setCurrency("USD");
     setExpenseDate("");
     setNotes("");
     setError("");
@@ -272,7 +276,6 @@ function ExpensesPage() {
       setBranch(String(expense.branch));
       setCashBox(String(expense.cash_box));
       setAmount(expense.amount);
-      setCurrency(expense.currency || "USD");
 
       setExpenseDate(
         expense.expense_date
@@ -361,7 +364,9 @@ function ExpensesPage() {
           ))}
       </select>
 
-      <label>{t("amount")}</label>
+      <label>
+  {t("amount")} ({editingExpense ? editingExpense.currency : "USD"})
+</label>
       <input
         type="number"
         min="0"
@@ -370,18 +375,6 @@ function ExpensesPage() {
         onChange={(e) => setAmount(e.target.value)}
         disabled={!!editingExpense}
       />
-
-      <label>{t("currency")}</label>
-      <select
-        value={currency}
-        onChange={(e) => setCurrency(e.target.value)}
-        disabled={!!editingExpense}
-
-      >
-        <option value="USD">USD</option>
-        <option value="SYP">SYP</option>
-      </select>
-
       <label>{t("date")}</label>
       <input
         type="datetime-local"
@@ -427,6 +420,37 @@ function ExpensesPage() {
     </div>
   </div>
 )}
+
+{successMessage && (
+  <div className="modal-overlay">
+    <div className="modal-content delete-confirm-modal">
+
+      <div
+        className="delete-modal-icon"
+        style={{
+          background: "#eaf7f7",
+          color: "#087f8c",
+          border: "2px solid #087f8c"
+        }}
+              >
+        ✓
+      </div>
+
+      <h3>{successMessage}</h3>
+
+      <div className="form-actions">
+        <button
+          className="save-btn"
+          onClick={() => setSuccessMessage("")}
+        >
+          {t("ok")}
+        </button>
+      </div>
+
+    </div>
+  </div>
+)}
+
     </div>
   );
 }

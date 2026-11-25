@@ -46,15 +46,9 @@ import UsersPage from "./pages/UsersPage";
 import ProfilePage from "./pages/ProfilePage";
 import AveragePriceReportPage from "./pages/AveragePriceReportPage";
 function App() {
-  console.log(
-  "TOKEN BEFORE APP:",
-  localStorage.getItem("access_token")
-);
-
-const [isLoggedIn, setIsLoggedIn] = useState(
-  !!localStorage.getItem("access_token")
-);
-
+  const [isLoggedIn, setIsLoggedIn] = useState(
+    !!sessionStorage.getItem("access_token")
+  );
 const [currentUser, setCurrentUser] = useState(null);
 
 const [page, setPage] = useState(
@@ -107,18 +101,15 @@ const navigateTo = (newPage) => {
   const [selectedSalesInvoice, setSelectedSalesInvoice] =
   useState(localStorage.getItem("selectedSalesInvoice"));
 
- const handleLogout = () => {
-  localStorage.removeItem(
-    "access_token"
-  );
+const handleLogout = () => {
+  sessionStorage.removeItem("access_token");
+  sessionStorage.removeItem("refresh_token");
 
-  localStorage.removeItem(
-    "refresh_token"
-  );
+  // تنظيف التوكنات القديمة
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("refresh_token");
 
-  localStorage.removeItem(
-    "page"
-  );
+  localStorage.removeItem("page");
 
   setPage("dashboard");
   setIsLoggedIn(false);
@@ -134,17 +125,20 @@ const navigateTo = (newPage) => {
       const response = await apiFetch("/users/me/");
 
       if (!response.ok) {
-        const errorText = await response.text();
+      const errorText = await response.text();
 
-        console.error(
-          "Failed to load current user:",
-          response.status,
-          errorText
-        );
+      console.error(
+        "Failed to load current user:",
+        response.status,
+        errorText
+      );
 
-        return;
+      if (response.status === 401 || response.status === 403) {
+        handleLogout();
       }
 
+      return;
+    }
       const data = await response.json();
 
       console.log("CURRENT USER:", data);

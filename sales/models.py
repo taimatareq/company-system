@@ -95,7 +95,10 @@ class SalesInvoiceItem(models.Model):
         on_delete=models.CASCADE,
         related_name='items'
     )
-    item = models.ForeignKey(Item, on_delete=models.CASCADE)
+    item = models.ForeignKey(
+    Item,
+    on_delete=models.PROTECT
+)
 
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
 

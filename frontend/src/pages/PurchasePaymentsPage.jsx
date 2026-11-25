@@ -197,8 +197,8 @@ function PurchasePaymentsPage() {
     }
   };
 
-  const handleAlertClose = () => {
-    setAlertModal({
+const handleAlertClose = async () => {
+        setAlertModal({
       isOpen: false,
       title: "",
       message: "",
@@ -208,10 +208,33 @@ function PurchasePaymentsPage() {
       return;
     }
 
-    window.open(
-      `http://127.0.0.1:8000/api/purchase-payments/${successfulPayment.id}/receipt/`,
-      "_blank"
-    );
+ const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      alert("يرجى السماح بفتح النوافذ المنبثقة");
+      return;
+    }
+
+    try {
+      const response = await apiFetch(
+        `/purchase-payments/${successfulPayment.id}/receipt/`
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const html = await response.text();
+
+      printWindow.document.open();
+      printWindow.document.write(html);
+      printWindow.document.close();
+
+    } catch (error) {
+      console.error("Receipt error:", error);
+      printWindow.close();
+      alert("تعذر عرض إيصال المشتريات");
+    }
 
     localStorage.removeItem(
       "selectedPurchasePaymentInvoice"
@@ -226,7 +249,9 @@ function PurchasePaymentsPage() {
       "supplier-debts"
     );
 
-    window.location.reload();
+    setTimeout(() => {
+      window.location.reload();
+    }, 1500);
   };
 
   return (

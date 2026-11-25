@@ -1,5 +1,6 @@
 
 from inventory.models import Inventory
+from returns.models import SalesReturnRefund
 from inventory.services import get_latest_quantity
 from rest_framework.exceptions import ValidationError
 from rest_framework import serializers
@@ -18,6 +19,7 @@ from django.db.models import Sum
 from cashboxes.models import CashBoxTransaction
 from django.utils import timezone
 from django.db import transaction
+
 class SalesInvoiceItemSerializer(serializers.ModelSerializer):
 
     item_name = serializers.CharField(
@@ -159,13 +161,29 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
         )
 
     def get_remaining(self, obj):
-        paid = self.get_total_paid(obj)
+        total_paid = self.get_total_paid(obj)
 
-        return (
-            obj.total_amount_usd
-            - paid
+        total_returned = (
+            obj.returns.filter(status="confirmed")
+            .aggregate(total=Sum("total_amount_usd"))["total"]
+            or Decimal("0.00")
         )
 
+        total_refunded = (
+            SalesReturnRefund.objects.filter(
+                sales_return__invoice=obj
+            ).aggregate(total=Sum("amount"))["total"]
+            or Decimal("0.00")
+        )
+
+        remaining = (
+            obj.total_amount_usd
+            - total_returned
+            - total_paid
+            + total_refunded
+        )
+
+        return max(Decimal("0.00"), remaining)
     def validate(self, data):
         organization = self.get_organization()
 
@@ -439,6 +457,50 @@ class SalesPaymentSerializer(serializers.ModelSerializer):
         invoice = data.get("invoice")
         cash_box = data.get("cash_box")
         amount = data.get("amount")
+        from decimal import Decimal
+
+        if amount is not None:
+            if amount <= 0:
+                raise serializers.ValidationError({
+                    "amount": "Payment amount must be greater than zero."
+                })
+
+            if Decimal(str(amount)).as_tuple().exponent < -2:
+                raise serializers.ValidationError({
+                    "amount": "Payment amount cannot exceed two decimal places."
+                })
+        request = self.context.get("request")
+
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        ) if request else None
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise serializers.ValidationError(
+                "No active organization."
+            )
+
+        if (
+            invoice is not None
+            and invoice.branch.organization_id != membership.organization_id
+        ):
+            raise serializers.ValidationError({
+                "invoice": "Invoice does not belong to your organization."
+            })
+
+        if (
+            cash_box is not None
+            and cash_box.branch.organization_id != membership.organization_id
+        ):
+            raise serializers.ValidationError({
+                "cash_box": "Cash box does not belong to your organization."
+            })
 
         if not cash_box:
             raise serializers.ValidationError({
@@ -462,8 +524,27 @@ class SalesPaymentSerializer(serializers.ModelSerializer):
                 )["total"] or 0
             )
 
+            total_returned = (
+                invoice.returns.filter(
+                    status="confirmed"
+                ).aggregate(
+                    total=Sum("total_amount_usd")
+                )["total"] or Decimal("0.00")
+            )
+
+            total_refunded = (
+                SalesReturnRefund.objects.filter(
+                    sales_return__invoice=invoice
+                ).aggregate(
+                    total=Sum("amount")
+                )["total"] or Decimal("0.00")
+            )
+
             remaining = (
-                invoice.total_amount_usd - total_paid
+                invoice.total_amount_usd
+                - total_returned
+                - total_paid
+                + total_refunded
             )
 
             if amount > remaining:
@@ -478,7 +559,41 @@ class SalesPaymentSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        request = self.context.get("request")
 
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        ) if request else None
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise serializers.ValidationError({
+                "organization": "No active organization."
+            })
+
+        invoice_data = validated_data["invoice"]
+        cash_box_data = validated_data["cash_box"]
+
+        if (
+            invoice_data.branch.organization_id
+            != membership.organization_id
+        ):
+            raise serializers.ValidationError({
+                "invoice": "Invoice does not belong to your organization."
+            })
+
+        if (
+            cash_box_data.branch.organization_id
+            != membership.organization_id
+        ):
+            raise serializers.ValidationError({
+                "cash_box": "Cash box does not belong to your organization."
+            })
         invoice = SalesInvoice.objects.select_for_update().get(
             pk=validated_data["invoice"].pk
         )
@@ -493,9 +608,29 @@ class SalesPaymentSerializer(serializers.ModelSerializer):
             or 0
         )
 
-        remaining = invoice.total_amount_usd - total_paid
+        total_returned = (
+            invoice.returns.filter(
+                status="confirmed"
+            ).aggregate(
+                total=Sum("total_amount_usd")
+            )["total"] or Decimal("0.00")
+        )
 
-        if invoice.status == "paid" or remaining <= 0:
+        total_refunded = (
+            SalesReturnRefund.objects.filter(
+                sales_return__invoice=invoice
+            ).aggregate(
+                total=Sum("amount")
+            )["total"] or Decimal("0.00")
+        )
+
+        net_total = invoice.total_amount_usd - total_returned
+
+        net_paid = total_paid - total_refunded
+
+        remaining = net_total - net_paid
+
+        if remaining <= 0:
             raise serializers.ValidationError({
                 "invoice": "Invoice is already fully paid."
             })
@@ -521,9 +656,9 @@ class SalesPaymentSerializer(serializers.ModelSerializer):
             **validated_data
         )
 
-        new_total_paid = total_paid + amount
+        new_total_paid = net_paid + amount
 
-        if new_total_paid < invoice.total_amount_usd:
+        if new_total_paid < net_total:
             invoice.status = "partial"
         else:
             invoice.status = "paid"

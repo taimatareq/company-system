@@ -1,23 +1,20 @@
-
 from decimal import Decimal
-
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum
-
 from inventory.models import Inventory
 from inventory.services import get_latest_quantity
-
+from cashboxes.models import CashBox, CashBoxTransaction
+from .models import SalesReturnRefund
 from sales.models import SalesInvoice, SalesInvoiceItem
 from purchases.models import PurchaseInvoice, PurchaseInvoiceItem
-
 from .models import (
     SalesReturn,
     SalesReturnItem,
     PurchaseReturn,
     PurchaseReturnItem,
 )
-
+from django.utils import timezone
 
 def get_available_return_quantity(invoice_item, return_type):
     """
@@ -178,10 +175,12 @@ def validate_return_items(invoice, return_items, return_type):
     return True
 
 
+
 @transaction.atomic
-def confirm_sales_return(return_id):
+def confirm_sales_return(return_id, cash_box_id=None):
     """
-    Confirm a sales return and restore stock.
+    Confirm a sales return, restore stock,
+    and refund the customer when necessary.
     """
 
     sales_return = (
@@ -196,16 +195,14 @@ def confirm_sales_return(return_id):
             "Only draft sales returns can be confirmed."
         )
 
-    invoice = sales_return.invoice
+    invoice = SalesInvoice.objects.select_for_update().get(
+        pk=sales_return.invoice_id
+    )
 
     if not invoice.is_applied:
         raise ValidationError(
             "The original sales invoice must be applied first."
         )
-
-    # Lock original invoice to serialize confirmations
-    # of returns referencing the same invoice.
-    SalesInvoice.objects.select_for_update().get(pk=invoice.pk)
 
     return_items = list(
         sales_return.items.select_related(
@@ -218,13 +215,13 @@ def confirm_sales_return(return_id):
             "Cannot confirm an empty sales return."
         )
 
-    # Validate the entire return before changing stock.
     validate_return_items(
         invoice,
         return_items,
         "sales",
     )
 
+    # Calculate return totals before changing stock.
     total_usd = Decimal("0.00")
     total_syp = Decimal("0.00")
 
@@ -232,13 +229,86 @@ def confirm_sales_return(return_id):
         invoice_item = return_item.invoice_item
 
         total_usd += (
-            return_item.quantity * invoice_item.unit_price_usd
-        )
-        total_syp += (
-            return_item.quantity * invoice_item.unit_price_syp
+            return_item.quantity
+            * invoice_item.unit_price_usd
         )
 
-        item = invoice_item.item
+        total_syp += (
+            return_item.quantity
+            * invoice_item.unit_price_syp
+        )
+
+    # Previous confirmed returns.
+    previous_returns = (
+        invoice.returns.filter(
+            status="confirmed"
+        ).aggregate(
+            total=Sum("total_amount_usd")
+        )["total"] or Decimal("0.00")
+    )
+
+    # Total customer payments.
+    total_paid = (
+        invoice.payments.aggregate(
+            total=Sum("amount")
+        )["total"] or Decimal("0.00")
+    )
+
+    # Previous cash refunds for this invoice.
+    previous_refunds = (
+        SalesReturnRefund.objects.filter(
+            sales_return__invoice=invoice
+        ).aggregate(
+            total=Sum("amount")
+        )["total"] or Decimal("0.00")
+    )
+
+    total_returns_after = previous_returns + total_usd
+
+    net_total = (
+        invoice.total_amount_usd - total_returns_after
+    )
+
+    # Total refund entitlement after this return.
+    refundable_total = max(
+        Decimal("0.00"),
+        total_paid - net_total
+    )
+
+    # Subtract refunds already issued.
+    refund_amount = max(
+        Decimal("0.00"),
+        refundable_total - previous_refunds
+    )
+
+    selected_cash_box = None
+
+    # Validate cash box before modifying inventory.
+    if refund_amount > 0:
+
+        if cash_box_id is None:
+            raise ValidationError(
+                "Cash box is required for this refund."
+            )
+
+        selected_cash_box = (
+            CashBox.objects.select_for_update()
+            .filter(
+                pk=cash_box_id,
+                branch_id=invoice.branch_id,
+                box_type="cash",
+            )
+            .first()
+        )
+
+        if selected_cash_box is None:
+            raise ValidationError(
+                "Invalid cash box for this invoice branch."
+            )
+
+    # Restore inventory.
+    for return_item in return_items:
+        item = return_item.invoice_item.item
 
         if item.item_type == "service":
             continue
@@ -255,18 +325,58 @@ def confirm_sales_return(return_id):
             operation_type="sales_return",
         )
 
+    # Confirm sales return.
     sales_return.total_amount_usd = total_usd
     sales_return.total_amount_syp = total_syp
     sales_return.status = "confirmed"
+    sales_return.confirmed_at = timezone.now()
+
     sales_return.save(
         update_fields=[
             "total_amount_usd",
             "total_amount_syp",
             "status",
+            "confirmed_at",
         ]
     )
 
+    # Record cash refund.
+    if refund_amount > 0:
+
+        cash_transaction = CashBoxTransaction.objects.create(
+            cash_box=selected_cash_box,
+            transaction_type="out",
+            amount=refund_amount,
+            description=(
+                f"Sales return refund #{sales_return.id} "
+                f"for invoice #{invoice.id}"
+            ),
+        )
+
+        SalesReturnRefund.objects.create(
+            sales_return=sales_return,
+            cash_box=selected_cash_box,
+            amount=refund_amount,
+            cash_transaction=cash_transaction,
+        )
+
+    # Net payments after refunds.
+    net_paid = total_paid - (
+        previous_refunds + refund_amount
+    )
+
+    # Update invoice status.
+    if net_paid >= net_total:
+        invoice.status = "paid"
+    elif net_paid > 0:
+        invoice.status = "partial"
+    else:
+        invoice.status = "unpaid"
+
+    invoice.save(update_fields=["status"])
+
     return sales_return
+
 
 
 @transaction.atomic

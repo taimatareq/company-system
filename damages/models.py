@@ -21,7 +21,10 @@ class Damage(models.Model):
 
 class DamageItem(models.Model):
     damage = models.ForeignKey(Damage, on_delete=models.CASCADE, related_name='items')
-    item = models.ForeignKey(Item, on_delete=models.CASCADE)
+    item = models.ForeignKey(
+    Item,
+    on_delete=models.PROTECT
+    )   
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
 
     def __str__(self):

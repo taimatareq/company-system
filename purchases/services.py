@@ -8,15 +8,47 @@ from items.models import Item
 from inventory.models import Inventory
 from .models import PurchaseInvoice, PurchaseInvoiceItem
 from inventory.services import get_latest_quantity
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import PermissionDenied
 class PurchaseService:
     @staticmethod
     @transaction.atomic
     def create_invoice(validated_data, user):
         items_data = validated_data.pop("items")
 
-        branch = Branch.objects.get(pk=validated_data["branch"])
-        warehouse = Warehouse.objects.get(pk=validated_data["warehouse"])
-        supplier = Supplier.objects.get(pk=validated_data["supplier"])
+        membership = getattr(
+            user,
+            "organization_membership",
+            None
+        )
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied("No active organization.")
+
+        branch = get_object_or_404(
+            Branch,
+            pk=validated_data["branch"],
+            organization=membership.organization
+        )
+        warehouse = get_object_or_404(
+            Warehouse,
+            pk=validated_data["warehouse"],
+            organization=membership.organization
+        )
+
+        if warehouse.type == "branch" and warehouse.branch_id != branch.id:
+            raise PermissionDenied(
+                "Warehouse does not belong to the selected branch."
+            )
+        supplier = get_object_or_404(
+            Supplier,
+            pk=validated_data["supplier"],
+            organization=membership.organization
+        )
 
         exchange_rate_obj = None
         exchange_rate_value = Decimal("0.00")
@@ -56,7 +88,11 @@ class PurchaseService:
         total_syp = Decimal("0.00")
 
         for item_data in items_data:
-            item = Item.objects.get(pk=item_data["item"])
+            item = get_object_or_404(
+                Item,
+                pk=item_data["item"],
+                organization=membership.organization
+            )
             quantity = item_data["quantity"]
             unit_cost_usd = item_data["unit_cost_usd"]
             unit_cost_syp = item_data["unit_cost_syp"]

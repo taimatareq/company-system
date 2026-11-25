@@ -8,6 +8,7 @@ function ConfirmModal({
   onCancel,
   loading = false,
   danger = false,
+  children,
 }) {
   const { t, i18n } = useTranslation();
 
@@ -27,7 +28,11 @@ function ConfirmModal({
         <p className="alert-modal-message">
           {message}
         </p>
-
+        {children && (
+          <div className="confirm-modal-extra">
+            {children}
+          </div>
+        )}
         <div className="modal-actions">
           <button
             type="button"

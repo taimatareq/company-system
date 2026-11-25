@@ -1,66 +1,92 @@
 
 <!DOCTYPE html>
-<html
-  lang="{{ language }}"
-  dir="{% if language == 'ar' %}rtl{% else %}ltr{% endif %}"
->
+{% load tz %}
+<html lang="{{ language }}"
+      dir="{% if language == 'ar' %}rtl{% else %}ltr{% endif %}">
 <head>
   <meta charset="UTF-8">
-
   <title>
-    {% if language == "ar" %}
-      إيصال قبض
-    {% else %}
-      Payment Receipt
-    {% endif %}
+    {% if language == 'ar' %}إيصال قبض{% else %}Payment Receipt{% endif %}
   </title>
 
   <style>
     body {
-      font-family: Arial, Tahoma, sans-serif;
-      padding: 40px;
-      color: #111827;
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f4f6f8;
+      color: #253344;
+      padding: 24px;
     }
 
     .receipt {
-      max-width: 700px;
+      max-width: 760px;
       margin: auto;
-      border: 1px solid #e5e7eb;
-      padding: 30px;
+      background: white;
+      padding: 32px;
       border-radius: 12px;
     }
 
     h1 {
       text-align: center;
-      margin-bottom: 30px;
+      color: #087f8c;
     }
 
-    .row {
+    .subtitle {
+      text-align: center;
+      color: #667085;
+    }
+
+    .details {
+      margin: 28px 0;
+    }
+
+    .detail {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #e5e7eb;
       gap: 16px;
-      margin: 12px 0;
-      border-bottom: 1px solid #f3f4f6;
-      padding-bottom: 8px;
     }
 
-    .total {
+    .amount {
+      margin-top: 24px;
+      padding: 20px;
+      background: #eaf7f7;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 24px;
       font-weight: bold;
-      font-size: 18px;
+      color: #087f8c;
     }
 
-    .print-btn {
-      padding: 10px 24px;
-      background: #078b9a;
+    .summary {
+      margin-top: 24px;
+    }
+
+    .actions {
+      text-align: center;
+      margin-top: 28px;
+    }
+
+    button {
+      background: #087f8c;
       color: white;
       border: none;
-      border-radius: 8px;
+      padding: 12px 28px;
+      border-radius: 6px;
       cursor: pointer;
     }
 
     @media print {
-      .print-btn {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .receipt {
+        padding: 12px;
+      }
+
+      .actions {
         display: none;
       }
     }
@@ -71,81 +97,139 @@
   <div class="receipt">
 
     <h1>
-      {% if language == "ar" %}
+      {% if language == 'ar' %}
         إيصال قبض
       {% else %}
         Payment Receipt
       {% endif %}
     </h1>
 
-    <div class="row">
-      <span>
-        {% if language == "ar" %}رقم الإيصال{% else %}Receipt No{% endif %}
-      </span>
-      <strong dir="ltr">SR-{{ payment.id|stringformat:"04d" }}</strong>
+    <p class="subtitle">EMESA BUSINESS</p>
+
+    <div class="details">
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}رقم الإيصال{% else %}Receipt Number{% endif %}
+        </span>
+        <strong dir="ltr">SR-{{ payment.id|stringformat:"04d" }}</strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}التاريخ{% else %}Date{% endif %}
+        </span>
+        <strong dir="ltr">
+          {{ payment.payment_date|localtime|date:"Y-m-d H:i" }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}رقم الفاتورة{% else %}Invoice Number{% endif %}
+        </span>
+        <strong dir="ltr">SI-{{ invoice.id|stringformat:"04d" }}</strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}العميل{% else %}Customer{% endif %}
+        </span>
+        <strong>{{ invoice.customer.name|default:"-" }}</strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}الفرع{% else %}Branch{% endif %}
+        </span>
+        <strong>{{ invoice.branch.name|default:"-" }}</strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}الصندوق{% else %}Cash Box{% endif %}
+        </span>
+        <strong>{{ cash_box_name|default:"-" }}</strong>
+      </div>
+
     </div>
 
-    <div class="row">
-      <span>
-        {% if language == "ar" %}التاريخ{% else %}Date{% endif %}
-      </span>
-      <strong dir="ltr">{{ payment.payment_date|date:"Y-m-d H:i" }}</strong>
+    <h3>
+      {% if language == 'ar' %}
+        ملخص الفاتورة والدفعات
+      {% else %}
+        Invoice & Payment Summary
+      {% endif %}
+    </h3>
+
+    <div class="summary">
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}إجمالي الفاتورة{% else %}Invoice Total{% endif %}
+        </span>
+        <strong dir="ltr">${{ invoice.total_amount_usd|floatformat:2 }}</strong>
+      </div>
+
+      {% if total_returned %}
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}إجمالي المرتجعات{% else %}Total Returns{% endif %}
+        </span>
+        <strong dir="ltr">-${{ total_returned|floatformat:2 }}</strong>
+      </div>
+      {% endif %}
+{% if total_refunded %}
+<div class="detail">
+  <span>
+    {% if language == 'ar' %}
+      إجمالي المسترد نقدًا
+    {% else %}
+      Total Cash Refunded
+    {% endif %}
+  </span>
+  <strong dir="ltr">
+    +${{ total_refunded|floatformat:2 }}
+  </strong>
+</div>
+{% endif %}
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}إجمالي المدفوع{% else %}Total Paid{% endif %}
+        </span>
+        <strong dir="ltr">${{ total_paid|floatformat:2 }}</strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}المبلغ المتبقي{% else %}Remaining Balance{% endif %}
+        </span>
+        <strong dir="ltr">${{ remaining|floatformat:2 }}</strong>
+      </div>
+
     </div>
 
-    <div class="row">
-      <span>
-        {% if language == "ar" %}الفاتورة{% else %}Invoice{% endif %}
-      </span>
-      <strong dir="ltr">SI-{{ invoice.id|stringformat:"04d" }}</strong>
+    <div class="amount">
+      {% if language == 'ar' %}
+        مبلغ الدفعة المقبوضة
+      {% else %}
+        Payment Received
+      {% endif %}
+
+      <div dir="ltr">
+        ${{ payment.amount|floatformat:2 }}
+      </div>
     </div>
 
-    <div class="row">
-      <span>
-        {% if language == "ar" %}العميل{% else %}Customer{% endif %}
-      </span>
-      <strong>{{ invoice.customer.name }}</strong>
+    <div class="actions">
+      <button onclick="window.print()">
+        {% if language == 'ar' %}
+          طباعة الإيصال
+        {% else %}
+          Print Receipt
+        {% endif %}
+      </button>
     </div>
-
-    <div class="row">
-      <span>
-        {% if language == "ar" %}الصندوق{% else %}Cash Box{% endif %}
-      </span>
-      <strong>{{ cash_box_name }}</strong>
-    </div>
-
-    <div class="row">
-      <span>
-        {% if language == "ar" %}إجمالي الفاتورة{% else %}Invoice Total{% endif %}
-      </span>
-      <strong dir="ltr">${{ invoice.total_amount_usd }}</strong>
-    </div>
-
-    <div class="row">
-      <span>
-        {% if language == "ar" %}مبلغ الدفعة{% else %}Payment Amount{% endif %}
-      </span>
-      <strong dir="ltr">${{ payment.amount }}</strong>
-    </div>
-
-    <div class="row">
-      <span>
-        {% if language == "ar" %}إجمالي المدفوع{% else %}Total Paid{% endif %}
-      </span>
-      <strong dir="ltr">${{ total_paid }}</strong>
-    </div>
-
-    <div class="row total">
-      <span>
-        {% if language == "ar" %}المبلغ المتبقي{% else %}Remaining{% endif %}
-      </span>
-      <strong dir="ltr">${{ remaining }}</strong>
-    </div>
-
-    <br>
-
-    <button class="print-btn" onclick="window.print()">
-      {% if language == "ar" %}طباعة الإيصال{% else %}Print Receipt{% endif %}
-    </button>
 
   </div>
 </body>

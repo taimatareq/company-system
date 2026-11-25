@@ -230,33 +230,39 @@ function InventoryPage() {
         </div>
       </div>
 
-      <div className="stats-grid">
-        <div className="stat-card">
-          <h3>{inventory.length}</h3>
-          <p>{t("total_movements")}</p>
-        </div>
+      <div
+  className="dashboard-grid"
+  style={{
+    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+    marginBottom: "24px",
+  }}
+>
+  <div className="dashboard-card">
+    <h3>{t("total_movements")}</h3>
+    <strong>{inventory.length}</strong>
+  </div>
 
-        <div className="stat-card">
-          <h3>
-            {inventory.filter((i) => i.operation_type === "purchase").length}
-          </h3>
-          <p>{t("purchases")}</p>
-        </div>
+  <div className="dashboard-card">
+    <h3>{t("purchases")}</h3>
+    <strong>
+      {inventory.filter((i) => i.operation_type === "purchase").length}
+    </strong>
+  </div>
 
-        <div className="stat-card">
-          <h3>
-            {inventory.filter((i) => i.operation_type === "sale").length}
-          </h3>
-          <p>{t("sales")}</p>
-        </div>
+  <div className="dashboard-card">
+    <h3>{t("sales")}</h3>
+    <strong>
+      {inventory.filter((i) => i.operation_type === "sale").length}
+    </strong>
+  </div>
 
-        <div className="stat-card">
-          <h3>
-            {inventory.filter((i) => i.operation_type === "damage").length}
-          </h3>
-          <p>{t("damages")}</p>
-        </div>
-      </div>
+  <div className="dashboard-card">
+    <h3>{t("damages")}</h3>
+    <strong>
+      {inventory.filter((i) => i.operation_type === "damage").length}
+    </strong>
+  </div>
+</div>
 
       <div className="table-header">
         <div className="search-box">

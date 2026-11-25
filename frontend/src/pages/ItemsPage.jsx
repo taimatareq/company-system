@@ -26,6 +26,7 @@ function ItemsPage({setPage}) {
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [successMessage, setSuccessMessage] = useState(""); 
+  const [errorMessage, setErrorMessage] = useState("");
   const [deleteItemId, setDeleteItemId] = useState(null);
   const [search, setSearch] = useState("");
 
@@ -82,13 +83,22 @@ const confirmDelete = () => {
   apiFetch(`/items/${deleteItemId}/`, {
     method: "DELETE",
   })
-    .then((res) => {
+    .then(async (res) => {
       if (!res.ok) {
-        throw new Error("Delete failed");
+        const data = await res.json().catch(() => ({}));
+
+        if (
+          data.code === "item_has_transactions" ||
+          data.code?.[0] === "item_has_transactions"
+        ) {
+          throw new Error("item_has_transactions");
+        }
+
+        throw new Error("failed_to_delete_item");
       }
 
-      setItems(
-        items.filter((item) => item.id !== deleteItemId)
+      setItems((prevItems) =>
+        prevItems.filter((item) => item.id !== deleteItemId)
       );
 
       setDeleteItemId(null);
@@ -97,7 +107,12 @@ const confirmDelete = () => {
     .catch((err) => {
       console.error(err);
       setDeleteItemId(null);
-      toast.error(t("failed_to_delete_item"));
+
+      if (err.message === "item_has_transactions") {
+        setErrorMessage(t("item_has_transactions"));
+      } else {
+        setErrorMessage(t("failed_to_delete_item"));
+      }
     });
 };
 
@@ -275,68 +290,28 @@ const confirmDelete = () => {
           )}
         </div>
 
-        {/* <div className="stats-grid">
-          <div className="stat-card">
-            <div className="stat-icon blue">
-              <FaBoxes />
-            </div>
-            <h3>{items.length}</h3>
-            <p>{t("total_items")}</p>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-icon green">
-              <FaDollarSign />
-            </div>
-            <h3>
-              $
-              {items
-                .reduce((t, i) => t + Number(i.retail_price || 0), 0)
-                .toFixed(2)}
-            </h3>
-            <p>{t("total_retail_value")}</p>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-icon purple">
-              <FaFilter />
-            </div>
-            <h3>{filteredItems.length}</h3>
-            <p>{t("filtered_items")}</p>
-          </div>
-        </div> */}
-<div className="stats-grid">
-
-  <div className="stat-card">
-    <div className="stat-icon blue">
-      <FaBoxes />
-    </div>
-
-    <h3>{items.length}</h3>
-
-    <p>{t("total_items")}</p>
+        
+<div
+  className="dashboard-grid"
+  style={{
+    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+    marginBottom: "24px",
+  }}
+>
+  <div className="dashboard-card">
+    <h3>{t("total_items")}</h3>
+    <strong>{items.length}</strong>
   </div>
 
-  <div className="stat-card">
-    <div className="stat-icon green">
-      <FaBoxOpen />
-    </div>
-
-    <h3>{productsCount}</h3>
-
-    <p>{t("products")}</p>
+  <div className="dashboard-card">
+    <h3>{t("products")}</h3>
+    <strong>{productsCount}</strong>
   </div>
 
-  <div className="stat-card">
-    <div className="stat-icon purple">
-      <FaWarehouse />
-    </div>
-
-    <h3>{servicesCount}</h3>
-
-    <p>{t("services")}</p>
+  <div className="dashboard-card">
+    <h3>{t("services")}</h3>
+    <strong>{servicesCount}</strong>
   </div>
-
 </div>
         {showForm && (
   <div className="modal-overlay">
@@ -514,7 +489,32 @@ const confirmDelete = () => {
     </div>
   </div>
 )}
+{errorMessage && (
+  <div className="modal-overlay">
+    <div className="modal-content delete-confirm-modal">
 
+      <div className="delete-modal-icon">
+        !
+      </div>
+
+      <h3>{t("warning")}</h3>
+
+      <p className="delete-modal-message">
+        {errorMessage}
+      </p>
+
+      <div className="modal-actions">
+        <button
+          className="modal-btn primary"
+          onClick={() => setErrorMessage("")}
+        >
+          {t("ok")}
+        </button>
+      </div>
+
+    </div>
+  </div>
+)}
         </>
         
   );
