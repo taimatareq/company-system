@@ -6,7 +6,8 @@ function DamagesPage() {
   const [damages, setDamages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isArabic = i18n.language?.startsWith("ar");
   const [showDamageModal, setShowDamageModal] = useState(false);
     const [inventory, setInventory] = useState([]);
 
@@ -15,6 +16,7 @@ function DamagesPage() {
     const [damageQuantity, setDamageQuantity] = useState("");
     const [damageNotes, setDamageNotes] = useState("");
     const [damageError, setDamageError] = useState("");
+    const [damageSuccess, setDamageSuccess] = useState(false);
   const loadInventory = async () => {
         try {
             const response = await apiFetch("/inventory/");
@@ -85,7 +87,12 @@ function DamagesPage() {
       const data = await response.json();
       console.error("DAMAGE CREATE ERROR:", data);
 
-      setDamageError(t("damage_create_failed"));
+      const stockMatch = typeof data?.stock === "string" ? data.stock.match(/Available:\s*([\d.]+)/) : null;
+      setDamageError(
+        stockMatch
+          ? t("damage_insufficient_stock", { available: Number(stockMatch[1]) })
+          : t("damage_create_failed")
+      );
       return;
     }
 
@@ -109,7 +116,8 @@ function DamagesPage() {
     setDamageNotes("");
     setDamageError("");
     setShowDamageModal(false);
-  } catch (error) {
+    setDamageSuccess(true);
+    } catch (error) {
     if (error.message !== "SESSION_EXPIRED") {
       console.error("DAMAGE CREATE ERROR:", error);
       setDamageError(t("damage_create_failed"));
@@ -273,6 +281,37 @@ function DamagesPage() {
     }}
   />
 )}
+      {damageSuccess && (
+        <div className="modal-overlay">
+          <div className="modal-content delete-confirm-modal">
+            <div
+              className="delete-modal-icon"
+              style={{
+                background: "#eaf7f7",
+                color: "#087f8c",
+                border: "2px solid #087f8c"
+              }}
+            >
+              ✓
+            </div>
+
+            <h3>
+              {isArabic
+                ? "تم تسجيل التالف وخصمه من المخزون بنجاح"
+                : "Damage recorded and deducted from stock successfully"}
+            </h3>
+
+            <div className="form-actions">
+              <button
+                className="save-btn"
+                onClick={() => setDamageSuccess(false)}
+              >
+                {t("ok")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

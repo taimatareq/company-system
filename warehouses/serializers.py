@@ -9,6 +9,18 @@ class WarehouseSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ["organization"]
 
+    def validate_name(self, value):
+        from django.db.models.functions import Lower, Trim
+        membership = getattr(self.context["request"].user, "organization_membership", None)
+        org_id = self.instance.organization_id if self.instance else getattr(membership, "organization_id", None)
+        if org_id:
+            qs = Warehouse.objects.filter(organization_id=org_id).annotate(normalized_name=Lower(Trim("name"))).filter(normalized_name=value.strip().lower())
+            if self.instance:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise serializers.ValidationError("Warehouse name already exists in this organization.")
+        return value.strip()
+
     def validate(self, data):
         user = self.context["request"].user
 

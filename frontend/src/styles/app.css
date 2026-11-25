@@ -5156,3 +5156,8 @@ body {
   color: #063f49;
   font-weight: 700;
 }
+.balance-table th,
+.balance-table td {
+  text-align: center;
+  vertical-align: middle;
+}

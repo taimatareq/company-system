@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower, Trim
 from branches.models import Branch
 from django.core.exceptions import ValidationError
 from organizations.models import Organization
@@ -22,6 +23,15 @@ class Warehouse(models.Model):
         null=True,
         blank=True
     )
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                models.F('organization'),
+                Lower(Trim('name')),
+                name='unique_warehouse_org_name_normalized',
+            ),
+        ]
+
     def clean(self):
         if self.type == 'branch' and not self.branch:
             raise ValidationError("Branch warehouse must have a branch.")

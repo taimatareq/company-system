@@ -101,7 +101,6 @@ const handleUpdateCashBox = async () => {
         body: JSON.stringify({
           name: editName.trim(),
           branch: Number(editBranch),
-          box_type: "cash",
         }),
       }
     );
@@ -527,7 +526,6 @@ if (description.startsWith("Sales return refund #")) {
               <tr>
                 <th>{t("cash_box_name")}</th>
                 <th>{t("branch")}</th>
-                <th>{t("type")}</th>
                 <th>{t("actions")}</th>
               </tr>
             </thead>
@@ -549,7 +547,6 @@ if (description.startsWith("Sales return refund #")) {
                       {selectedBranch?.name || "-"}
                     </td>
 
-                    <td>{t("cash")}</td>
                    <td style={{ textAlign: "center" }}>
   <div
     style={{

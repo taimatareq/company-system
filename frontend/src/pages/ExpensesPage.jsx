@@ -16,7 +16,6 @@ function ExpensesPage() {
   const [branch, setBranch] = useState("");
   const [cashBox, setCashBox] = useState("");
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("USD");
   const [expenseDate, setExpenseDate] = useState("");
   const [notes, setNotes] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -149,7 +148,14 @@ function ExpensesPage() {
         data
       );
 
-      setError(t("expense_save_failed"));
+      const amountErrors = Array.isArray(data?.amount) ? data.amount.join(" ") : "";
+      setError(
+        /digits/i.test(amountErrors)
+          ? t("expense_amount_too_large")
+          : amountErrors
+          ? t("expense_amount_invalid")
+          : t("expense_save_failed")
+      );
       return;
     }
 
@@ -277,6 +283,7 @@ function ExpensesPage() {
       setCashBox(String(expense.cash_box));
       setAmount(expense.amount);
 
+
       setExpenseDate(
         expense.expense_date
           ? expense.expense_date.slice(0, 16)
@@ -375,6 +382,7 @@ function ExpensesPage() {
         onChange={(e) => setAmount(e.target.value)}
         disabled={!!editingExpense}
       />
+
       <label>{t("date")}</label>
       <input
         type="datetime-local"

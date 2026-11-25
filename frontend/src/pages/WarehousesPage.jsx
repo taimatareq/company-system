@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
-function WarehousesPage() {
+function WarehousesPage({ currentUser }) {
   const { t } = useTranslation();
+  const canManageWarehouses = currentUser?.role === "company_admin" && currentUser?.is_superuser !== true;
   const [warehouses, setWarehouses] = useState([]);
   const [branches, setBranches] = useState([]);
 
@@ -10,6 +11,7 @@ function WarehousesPage() {
   const [editingWarehouse, setEditingWarehouse] = useState(null);
 
   const [name, setName] = useState("");
+  const [warehouseError, setWarehouseError] = useState("");
   const [branch, setBranch] = useState("");
   const [type,setType]=useState("main");
   const loadData = () => {
@@ -44,6 +46,7 @@ function WarehousesPage() {
     setName("");
     setType("main");
     setBranch("");
+    setWarehouseError("");
     setShowModal(true);
   };
 
@@ -52,6 +55,7 @@ function WarehousesPage() {
     setName(warehouse.name || "");
     setType(warehouse.type||"main");
     setBranch(warehouse.branch || "");
+    setWarehouseError("");
     setShowModal(true);
   };
 
@@ -83,7 +87,11 @@ function WarehousesPage() {
 
   if (!response.ok) {
     const error = await response.json();
-    alert(JSON.stringify(error));
+    if (Array.isArray(error.name) && error.name.includes("Warehouse name already exists in this organization.")) {
+      setWarehouseError(t("warehouse_name_already_exists"));
+    } else {
+      alert(JSON.stringify(error));
+    }
     return;
   }
 
@@ -120,9 +128,9 @@ window.location.reload()
 
 {t("back")}
 </button> 
-        <button className="add-btn" onClick={openAddModal}>
+        {canManageWarehouses && (<button className="add-btn" onClick={openAddModal}>
           {t("add_warehouse")}
-        </button>
+        </button>)}
       </div>
 
       <div className="card table-wrapper">
@@ -132,7 +140,7 @@ window.location.reload()
       <th>{t("name")}</th>
       <th>{t("type")}</th>
       <th>{t("branch")}</th>
-      <th>{t("action")}</th>
+      {canManageWarehouses && (<th>{t("action")}</th>)}
     </tr>
   </thead>
 
@@ -153,21 +161,21 @@ window.location.reload()
             : branches.find((b) => b.id === warehouse.branch)?.name || "-"}
         </td>
 
-        <td style={{ textAlign: "center" }}>
+        {canManageWarehouses && (<td style={{ textAlign: "center" }}>
           <button
   className="edit-btn"
   onClick={() => openEditModal(warehouse)}
 >
   {t("edit")}
 </button>
-        </td>
+        </td>)}
       </tr>
     ))}
   </tbody>
 </table>
       </div>
 
-      {showModal && (
+      {showModal && canManageWarehouses && (
         <div className="modal-overlay">
           <div className="modal-content">
             <h3>{editingWarehouse ? t("edit_warehouse") : t("add_warehouse")}</h3>
@@ -175,8 +183,11 @@ window.location.reload()
             <input
               placeholder={t("warehouse_name")}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => { setName(e.target.value); setWarehouseError(""); }}
             />
+            {warehouseError && (
+              <p role="alert" style={{ color: "#b42318", fontSize: "13px", margin: "6px 0" }}>{warehouseError}</p>
+            )}
 
            <select
   value={type}

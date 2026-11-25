@@ -20,9 +20,25 @@ class DamageService:
                 "items": "At least one item is required."
             })
 
-        warehouse = Warehouse.objects.get(
-            pk=validated_data["warehouse"]
-        )
+        membership = getattr(user, "organization_membership", None)
+        if (
+            user.is_superuser
+            or not membership
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise ValidationError({
+                "detail": "No active organization."
+            })
+
+        warehouse = Warehouse.objects.filter(
+            pk=validated_data["warehouse"],
+            organization_id=membership.organization_id
+        ).first()
+        if warehouse is None:
+            raise ValidationError({
+                "warehouse": "Warehouse not found."
+            })
 
         damage = Damage.objects.create(
             warehouse=warehouse,
@@ -33,9 +49,19 @@ class DamageService:
         )
 
         for item_data in items_data:
-            item = Item.objects.get(
-                pk=item_data["item"]
-            )
+            item = Item.objects.filter(
+                pk=item_data["item"],
+                organization_id=membership.organization_id
+            ).first()
+            if item is None:
+                raise ValidationError({
+                    "item": "Item not found."
+                })
+
+            if item.item_type == "service":
+                raise ValidationError({
+                    "item": "Services cannot be damaged."
+                })
 
             damage_quantity = item_data["quantity"]
 

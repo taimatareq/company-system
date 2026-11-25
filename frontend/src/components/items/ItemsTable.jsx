@@ -5,7 +5,7 @@ import Barcode from "react-barcode";
 import toast from "react-hot-toast";
 import AlertModal from "../common/AlertModal.jsx";
 
-function ItemsTable({ items, onDelete, onEdit }) {
+function ItemsTable({ items, onDelete, onEdit, canManageItems = false }) {
   const { t } = useTranslation();
   const [barcodeItem, setBarcodeItem] = useState(null);
   const [alertMessage, setAlertMessage] = useState("");
@@ -93,6 +93,8 @@ function ItemsTable({ items, onDelete, onEdit }) {
 
               <td>
                 <div className="actions-group">
+                  {canManageItems && (
+                    <>
                   <button
                     className="edit-btn"
                     onClick={() => onEdit(item)}
@@ -108,6 +110,8 @@ function ItemsTable({ items, onDelete, onEdit }) {
                   >
                     <FaTrash />
                   </button>
+                    </>
+                  )}
 
                   <button
                     className="secondary-btn"

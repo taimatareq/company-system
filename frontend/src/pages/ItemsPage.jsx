@@ -19,8 +19,9 @@ import ItemsTable from "../components/items/ItemsTable.jsx";
 
 const API_URL = "http://127.0.0.1:8000/api";
 
-function ItemsPage({setPage}) {
+function ItemsPage({setPage, currentUser}) {
   const { t } = useTranslation();
+  const canManageItems = currentUser?.role === "company_admin" && currentUser?.is_superuser !== true;
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -86,10 +87,13 @@ const confirmDelete = () => {
     .then(async (res) => {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-
         if (
           data.code === "item_has_transactions" ||
-          data.code?.[0] === "item_has_transactions"
+          data.code?.[0] === "item_has_transactions" ||
+          (
+            res.status === 400 &&
+            data.detail === "Item has related records and cannot be deleted."
+          )
         ) {
           throw new Error("item_has_transactions");
         }
@@ -107,7 +111,6 @@ const confirmDelete = () => {
     .catch((err) => {
       console.error(err);
       setDeleteItemId(null);
-
       if (err.message === "item_has_transactions") {
         setErrorMessage(t("item_has_transactions"));
       } else {
@@ -122,14 +125,15 @@ const confirmDelete = () => {
     setShowForm(true);
   };
 
+  const getItemValidationError = (data) => {
+    if (data.retail_price?.[0] === "Retail price cannot be negative.") return t("retail_price_cannot_be_negative");
+    if (data.wholesale_price?.[0] === "Wholesale price cannot be negative.") return t("wholesale_price_cannot_be_negative");
+    if (data.retail_tax_rate?.[0] === "Retail tax rate must be between 0 and 100.") return t("retail_tax_must_be_between_0_and_100");
+    if (data.wholesale_tax_rate?.[0] === "Wholesale tax rate must be between 0 and 100.") return t("wholesale_tax_must_be_between_0_and_100");
+    return null;
+  };
+
   const handleSave = (itemData) => {
-    if (
-      Number(itemData.retail_tax_rate) < 0 ||
-      Number(itemData.retail_tax_rate) > 100
-    ) {
-      toast.error(t("retail_tax_must_be_between_0%_and_100%"));
-      return;
-    }
 
     if (editingItem) {
       
@@ -144,7 +148,11 @@ const confirmDelete = () => {
     const data = await res.json();
 
     if (!res.ok) {
-      if (data.barcode) {
+      const validationError = getItemValidationError(data);
+
+      if (validationError) {
+        toast.error(validationError);
+      } else if (data.barcode) {
         toast.error(data.barcode[0]);
       } else if (data.code) {
         toast.error(t("item_code_exists"));
@@ -186,7 +194,11 @@ const confirmDelete = () => {
       const data = await res.json();
 
       if (!res.ok) {
-        if (data.code) {
+        const validationError = getItemValidationError(data);
+
+        if (validationError) {
+          toast.error(validationError);
+        } else if (data.code) {
           toast.error(t("item_code_exists"));
         } else if (data.name) {
           toast.error(data.name[0]);
@@ -282,7 +294,7 @@ const confirmDelete = () => {
             <p className="page-subtitle">{t("manage_your_products")}</p>
           </div>
 
-          {!showForm && (
+          {canManageItems && !showForm && (
             <button className="add-btn" onClick={() => setShowForm(true)}>
               <FaPlus />
               {t("add_item")}
@@ -313,7 +325,7 @@ const confirmDelete = () => {
     <strong>{servicesCount}</strong>
   </div>
 </div>
-        {showForm && (
+        {canManageItems && showForm && (
   <div className="modal-overlay">
     <div className="modal-content item-form-modal">
       <ItemForm
@@ -403,6 +415,7 @@ const confirmDelete = () => {
           ) : (
             <ItemsTable
               items={currentItems}
+              canManageItems={canManageItems}
               onDelete={handleDelete}
               onEdit={handleEdit}
             />

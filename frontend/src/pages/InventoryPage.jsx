@@ -6,6 +6,7 @@ function InventoryPage() {
   const { t, i18n } = useTranslation();
   const [inventory, setInventory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [warehouseList, setWarehouseList] = useState([]);
   const [search, setSearch] = useState("");
 
   const [showBalanceModal, setShowBalanceModal] = useState(false);
@@ -13,14 +14,14 @@ function InventoryPage() {
   const [balanceItem, setBalanceItem] = useState("all");
   const [balanceResult, setBalanceResult] = useState(null);
   const [balanceTable, setBalanceTable] = useState([]);
-
+  const [balanceEmpty, setBalanceEmpty] = useState(false);
   const [showDamageModal, setShowDamageModal] = useState(false);
   const [damageWarehouse, setDamageWarehouse] = useState("");
   const [damageItem, setDamageItem] = useState("");
   const [damageQuantity, setDamageQuantity] = useState("");
   const [damageNotes, setDamageNotes] = useState("");
   const [damageError, setDamageError] = useState("");
-
+  const [damageSuccess, setDamageSuccess] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedWarehouse, setSelectedWarehouse] = useState("all");
   const [selectedOperation, setSelectedOperation] = useState("all");
@@ -52,9 +53,28 @@ function InventoryPage() {
     }
   };
 
-  useEffect(() => {
-    loadInventory();
-  }, []);
+  const loadWarehouses = async () => {
+  try {
+    const response = await apiFetch("/warehouses/");
+
+    if (!response.ok) {
+      throw new Error("Failed to load warehouses");
+    }
+
+    const data = await response.json();
+
+    setWarehouseList(
+      Array.isArray(data) ? data : data.results || []
+    );
+  } catch (error) {
+    console.error("WAREHOUSES LOAD ERROR:", error);
+  }
+};
+
+useEffect(() => {
+  loadInventory();
+  loadWarehouses();
+}, []);
 
   const filteredInventory = inventory.filter((row) => {
   const searchValue = search.toLowerCase();
@@ -70,7 +90,7 @@ function InventoryPage() {
 });
   const warehouses = [
     "all",
-    ...new Set(inventory.map((row) => row.warehouse_name)),
+    ...warehouseList.map((warehouse) => String(warehouse.id)),
   ];
 
   const operations = [
@@ -82,7 +102,7 @@ function InventoryPage() {
     selectedWarehouse === "all"
       ? filteredInventory
       : filteredInventory.filter(
-          (row) => row.warehouse_name === selectedWarehouse
+          (row) => String(row.warehouse) === selectedWarehouse
         );
 
   const operationFilteredInventory =
@@ -114,9 +134,11 @@ function InventoryPage() {
         if (Array.isArray(data)) {
           setBalanceTable(data);
           setBalanceResult(null);
+          setBalanceEmpty(data.length === 0);
         } else {
           setBalanceResult(data);
           setBalanceTable([]);
+          setBalanceEmpty(false);
         }
       })
       .catch((err) => {
@@ -189,7 +211,7 @@ function InventoryPage() {
       setDamageError("");
       setCurrentPage(1);
 
-      alert("تم تسجيل التالف وخصمه من المخزون بنجاح");
+      setDamageSuccess(true);
     } catch (error) {
       console.error(error);
       setDamageError("حدث خطأ أثناء تسجيل التالف");
@@ -291,7 +313,11 @@ function InventoryPage() {
                 setCurrentPage(1);
               }}
             >
-              {warehouse === "all" ? t("all_warehouses") : warehouse}
+              {warehouse === "all"
+  ? t("all_warehouses")
+  : warehouseList.find(
+      (row) => String(row.id) === warehouse
+    )?.name || warehouse}
             </button>
           ))}
         </div>
@@ -380,7 +406,7 @@ function InventoryPage() {
         </div>
       </div>
 
-      {showDamageModal && (
+  {showDamageModal && (
   <DamageModal
     inventory={inventory}
     damageWarehouse={damageWarehouse}
@@ -405,45 +431,91 @@ function InventoryPage() {
     }}
   />
 )}
+      {damageSuccess && (
+  <div className="modal-overlay">
+    <div className="modal-content delete-confirm-modal">
+      <div
+        className="delete-modal-icon"
+        style={{
+          background: "#eaf7f7",
+          color: "#087f8c",
+          border: "2px solid #087f8c"
+        }}
+      >
+        ✓
+      </div>
 
+      <h3>
+        {isArabic
+          ? "تم تسجيل التالف وخصمه من المخزون بنجاح"
+          : "Damage recorded and deducted from stock successfully"}
+      </h3>
+
+      <div className="form-actions">
+        <button
+          className="save-btn"
+          onClick={() => setDamageSuccess(false)}
+        >
+          {t("ok")}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
       {showBalanceModal && (
         <div className="modal-overlay">
-          <div className="balance-modal">
+          <div
+  className="balance-modal"
+  style={{
+    height: "auto",
+    maxHeight: "90vh",
+    overflowY: "auto",
+    boxSizing: "border-box"
+  }}
+>
             <h2>{t("check_balance")}</h2>
 
             <select
               value={balanceWarehouse}
-              onChange={(e) => setBalanceWarehouse(e.target.value)}
+              onChange={(e) => {
+  setBalanceWarehouse(e.target.value);
+  setBalanceResult(null);
+  setBalanceTable([]);
+  setBalanceEmpty(false);
+
+}}
             >
               <option value="all">{t("all_warehouses")}</option>
 
-              {[
-                ...new Map(
-                  inventory.map((row) => [row.warehouse, row])
-                ).values(),
-              ].map((row) => (
-                <option key={row.warehouse} value={row.warehouse}>
-                  {row.warehouse_name}
-                </option>
-              ))}
+              {warehouseList.map((warehouse) => (
+  <option key={warehouse.id} value={warehouse.id}>
+    {warehouse.name}
+  </option>
+))}
             </select>
 
-            <select
-              value={balanceItem}
-              onChange={(e) => setBalanceItem(e.target.value)}
-            >
-              <option value="all">{t("all_items")}</option>
+          <select
+  value={balanceItem}
+  onChange={(e) => {
+    setBalanceItem(e.target.value);
+    setBalanceResult(null);
+    setBalanceTable([]);
+    setBalanceEmpty(false);
 
-              {[
-                ...new Map(
-                  inventory.map((row) => [row.item, row])
-                ).values(),
-              ].map((row) => (
-                <option key={row.item} value={row.item}>
-                  {row.item_name}
-                </option>
-              ))}
-            </select>
+  }}
+>
+  <option value="all">{t("all_items")}</option>
+
+  {[
+    ...new Map(
+      inventory.map((row) => [row.item, row])
+    ).values(),
+  ].map((row) => (
+    <option key={row.item} value={row.item}>
+      {row.item_name}
+    </option>
+  ))}
+</select>
 
             <button className="save-btn" onClick={handleCheckBalance}>
               {t("show_balance")}
@@ -493,18 +565,41 @@ function InventoryPage() {
                 </div>
               </div>
             )}
-
+{balanceEmpty && (
+  <div
+    style={{
+      padding: "16px",
+      background: "#f4f6f8",
+      borderRadius: "12px",
+      textAlign: "center",
+      marginTop: "16px",
+      marginBottom: "16px",
+      color: "#64748b"
+    }}
+  >
+    {isArabic
+      ? "لا توجد حركات مخزون حسب الاختيارات المحددة."
+      : "No stock movements found for the selected filters."}
+  </div>
+)}
             {balanceTable.length > 0 && (
-              <div className="balance-table-wrapper">
+              <div
+  className="balance-table-wrapper"
+  style={{
+    maxHeight: "55vh",
+    overflowY: "auto"
+  }}
+>
                 <table className="balance-table">
                   <thead>
                     <tr>
-                      {balanceWarehouse === "all" ? (
-                        <th>{t("warehouse")}</th>
-                      ) : (
-                        <th>{t("item")}</th>
-                      )}
+                      {balanceWarehouse === "all" && (
+  <th>{t("warehouse")}</th>
+)}
 
+{balanceItem === "all" && (
+  <th>{t("item")}</th>
+)}
                       <th>{t("quantity")}</th>
                       <th>{t("last_date")}</th>
                     </tr>
@@ -513,11 +608,13 @@ function InventoryPage() {
                   <tbody>
                     {balanceTable.map((row, index) => (
                       <tr key={index}>
-                        <td>
-                          {balanceWarehouse === "all"
-                            ? row.warehouse_name
-                            : row.item_name}
-                        </td>
+                        {balanceWarehouse === "all" && (
+  <td>{row.warehouse_name}</td>
+)}
+
+{balanceItem === "all" && (
+  <td>{row.item_name}</td>
+)}
 
                         <td>{row.quantity}</td>
 
@@ -539,6 +636,8 @@ function InventoryPage() {
                 setShowBalanceModal(false);
                 setBalanceResult(null);
                 setBalanceTable([]);
+                setBalanceEmpty(false);
+
               }}
             >
               {t("close")}

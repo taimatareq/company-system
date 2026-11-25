@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from cashboxes.models import CashBoxTransaction
@@ -11,10 +12,12 @@ from django.shortcuts import render
 
 from rest_framework.exceptions import PermissionDenied
 class ExpenseViewSet(viewsets.ModelViewSet):
+    http_method_names = ["get", "post", "put", "patch", "head", "options", "trace"]
     queryset = Expense.objects.all().order_by("-expense_date", "-id")
     serializer_class = ExpenseSerializer
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def perform_create(self, serializer):
         expense = serializer.save(
             created_by=self.request.user

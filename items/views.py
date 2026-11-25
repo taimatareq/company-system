@@ -67,13 +67,24 @@ class ItemViewSet(viewsets.ModelViewSet):
             )
 
     def perform_destroy(self, instance):
+        error_data = {
+            "detail": "Cannot delete this item because it is linked to existing transactions.",
+            "code": "item_has_transactions"
+        }
+
+        if any(
+            relation.related_model.objects.filter(
+                **{relation.field.name: instance}
+            ).exists()
+            for relation in Item._meta.related_objects
+            if relation.one_to_many or relation.one_to_one
+        ):
+            raise ValidationError(error_data)
+
         try:
             instance.delete()
         except ProtectedError:
-            raise ValidationError({
-                "detail": "Cannot delete this item because it is linked to existing transactions.",
-                "code": "item_has_transactions"
-            })
+            raise ValidationError(error_data)
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def item_price(request):
@@ -122,13 +133,18 @@ def item_price(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def item_purchase_price(request):
+    user = request.user
+    membership = getattr(user, "organization_membership", None)
+    if user.is_superuser or not membership or not membership.is_active or not membership.organization.is_active:
+        raise PermissionDenied("No active organization.")
+
     item_id = request.GET.get("item")
 
     if not item_id:
         return Response({"price": 0})
 
     try:
-        item = Item.objects.get(id=item_id)
+        item = Item.objects.get(id=item_id, organization_id=membership.organization_id)
         return Response({"price": item.retail_price})
     except Item.DoesNotExist:
         return Response({"price": 0})

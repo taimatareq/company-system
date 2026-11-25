@@ -186,7 +186,7 @@ if (!currentUser) {
 >
 
 
-{activePage === "items" && <ItemsPage />}
+{activePage === "items" && <ItemsPage currentUser={currentUser} />}
 {activePage === "expenses" && <ExpensesPage />}
 {activePage === "inventory" && <InventoryPage />}
 {activePage === "stock-transfers" && (
@@ -255,7 +255,7 @@ if (!currentUser) {
 )}
 
 {activePage === "branches" && <BranchesPage />}
-{activePage === "warehouses" && <WarehousesPage />}
+{activePage === "warehouses" && <WarehousesPage currentUser={currentUser} />}
 {activePage === "pos" && <POSPage />}
 {activePage === "exchange-rates" && <ExchangeRatesPage />}
 {activePage === "damages" && <DamagesPage />}
