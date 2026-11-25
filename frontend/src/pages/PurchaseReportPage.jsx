@@ -400,7 +400,7 @@ if (
                   ).toLocaleString()}
                 </td>
 
-                <td>{getStatus(invoice)}</td>
+                <td>{t("invoice_status_" + getStatus(invoice))}</td>
               </tr>
             ))
           )}
