@@ -356,7 +356,7 @@ const getStatus = (invoice) => {
             <th>{t("total_usd")}</th>
             <th>{t("total_syp")}</th>
             <th>{t("paid_usd")}</th>
-            <th>{t("remaining_syp")}</th>
+            <th>{t("remaining_usd")}</th>
             <th>{t("status")}</th>
           </tr>
         </thead>
