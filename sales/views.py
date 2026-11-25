@@ -170,42 +170,6 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from django.db.models import Sum
 
-@api_view(["GET"])
-def receivables_payables(request):
-
-    receivables = (
-        SalesInvoice.objects
-        .filter(status="unpaid")
-        .aggregate(
-            total=Sum(
-                "total_amount_usd"
-            )
-        )
-    )
-
-    payables = (
-        PurchaseInvoice.objects
-        .filter(status="unpaid")
-        .aggregate(
-            total=Sum(
-                "total_amount_usd"
-            )
-        )
-    )
-
-    return Response({
-
-        "receivables":
-
-        receivables["total"]
-        or 0,
-
-        "payables":
-
-        payables["total"]
-        or 0
-
-    })
 class SalesPaymentViewSet(
     viewsets.ModelViewSet
 ):
@@ -251,66 +215,97 @@ def sales_payment_receipt_print(request, payment_id):
         "cash_box_name": cash_box_name,
         "language": language,
     })
+
 @api_view(["GET"])
 def receivables_payables(request):
+    from organizations.models import OrganizationMembership
+
+    membership = (
+        OrganizationMembership.objects
+        .filter(
+            user=request.user,
+            is_active=True,
+            organization__is_active=True,
+        )
+        .select_related("organization")
+        .first()
+    )
+
+    if membership is None:
+        return Response(
+            {"detail": "No active organization membership."},
+            status=403,
+        )
+
+    organization = membership.organization
 
     sales_total = 0
 
-    for invoice in SalesInvoice.objects.exclude(status="paid"):
+    sales_invoices = SalesInvoice.objects.filter(
+        branch__organization=organization
+    ).exclude(status="paid")
 
+    for invoice in sales_invoices:
         paid = (
-
             invoice.payments.aggregate(
                 total=Sum("amount")
             )["total"]
-
             or 0
+        )
 
+        returned = (
+            invoice.returns.filter(
+                status="confirmed"
+            ).aggregate(
+                total=Sum("total_amount_usd")
+            )["total"]
+            or 0
         )
 
         remaining = (
             invoice.total_amount_usd
             - paid
+            - returned
         )
 
-        sales_total += max(
-            remaining,
-            0
-        )
+        sales_total += max(remaining, 0)
 
     purchase_total = 0
 
-    for invoice in PurchaseInvoice.objects.all():
+    purchase_invoices = PurchaseInvoice.objects.filter(
+        branch__organization=organization
+    ).exclude(status="paid")
 
+    for invoice in purchase_invoices:
         paid = (
-
             invoice.payments.aggregate(
                 total=Sum("amount")
             )["total"]
-
             or 0
+        )
 
+        returned = (
+            invoice.returns.filter(
+                status="confirmed"
+            ).aggregate(
+                total=Sum("total_amount_usd")
+            )["total"]
+            or 0
         )
 
         remaining = (
             invoice.total_amount_usd
             - paid
+            - returned
         )
 
-        purchase_total += max(
-            remaining,
-            0
-        )
+        purchase_total += max(remaining, 0)
 
     return Response({
-
-        "receivables":
-        sales_total,
-
-        "payables":
-        purchase_total
-
+        "receivables": sales_total,
+        "payables": purchase_total,
     })
+
 
 from django.db.models import F, Min, Max, Count, Sum, DecimalField, ExpressionWrapper
 from django.utils.dateparse import parse_date

@@ -23,7 +23,7 @@ import {
 } from "recharts";
 
 function DashboardPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [salesCount, setSalesCount] = useState(0);
   const [purchaseCount, setPurchaseCount] = useState(0);
@@ -36,94 +36,81 @@ function DashboardPage() {
   const [topSellingItems, setTopSellingItems] = useState([]);
   const [monthlySales, setMonthlySales] = useState([]);
 
-  const [financeData, setFinanceData] = useState({
-    receivables: 0,
-    payables: 0,
-  });
+  const [financeData, setFinanceData] = useState(null);
+  const [financeLoadState, setFinanceLoadState] = useState("loading");
 
   useEffect(() => {
-    Promise.all([
-      apiFetch("/sales-invoices/"),
-      apiFetch("/purchase-invoices/"),
-      apiFetch("/items/"),
-      apiFetch("/customers/"),
-      apiFetch("/suppliers/"),
-      apiFetch("/inventory/"),
-      apiFetch("/top-selling-items/"),
-      apiFetch("/monthly-sales-trend/"),
-      apiFetch("/receivables-payables/"),
-    ])
-      .then((responses) =>
-        Promise.all(responses.map((response) => response.json()))
-      )
-      .then(
-        ([
-          sales,
-          purchases,
-          items,
-          customers,
-          suppliers,
-          inventoryData,
-          topItems,
-          monthlyTrend,
-          finance,
-        ]) => {
-          setSalesCount(
-            Array.isArray(sales)
-              ? sales.length
-              : sales.results?.length || 0
-          );
+    let isMounted = true;
 
-          setPurchaseCount(
-            Array.isArray(purchases)
-              ? purchases.length
-              : purchases.results?.length || 0
-          );
-
-          setItemsCount(
-            Array.isArray(items)
-              ? items.length
-              : items.results?.length || 0
-          );
-
-          setCustomersCount(
-            Array.isArray(customers)
-              ? customers.length
-              : customers.results?.length || 0
-          );
-
-          setSuppliersCount(
-            Array.isArray(suppliers)
-              ? suppliers.length
-              : suppliers.results?.length || 0
-          );
-
-          const inventoryList = Array.isArray(inventoryData)
-            ? inventoryData
-            : inventoryData?.results || [];
-
-          setInventory(inventoryList);
-          setInventoryCount(inventoryList.length);
-
-          setTopSellingItems(
-            Array.isArray(topItems) ? topItems : []
-          );
-
-          setMonthlySales(
-            Array.isArray(monthlyTrend) ? monthlyTrend : []
-          );
-
-          setFinanceData(
-            finance || {
-              receivables: 0,
-              payables: 0,
-            }
-          );
+    const load = async (endpoint, onSuccess, onFailure) => {
+      try {
+        const response = await apiFetch(endpoint);
+        if (!response || !response.ok) {
+          throw new Error(`HTTP ${response?.status ?? "unknown"}`);
         }
-      )
-      .catch((error) => {
-        console.error(error);
-      });
+        const data = await response.json();
+        if (isMounted) onSuccess(data);
+      } catch (error) {
+        console.error(`Dashboard request failed: ${endpoint}`, error);
+        if (isMounted && onFailure) onFailure();
+      }
+    };
+
+    const countRecords = (data) => {
+      if (Array.isArray(data)) return data.length;
+      if (Array.isArray(data?.results)) return data.results.length;
+      throw new Error("Unexpected list response");
+    };
+
+    load("/sales-invoices/", (data) => setSalesCount(countRecords(data)));
+    load("/purchase-invoices/", (data) => setPurchaseCount(countRecords(data)));
+    load("/items/", (data) => setItemsCount(countRecords(data)));
+    load("/customers/", (data) => setCustomersCount(countRecords(data)));
+    load("/suppliers/", (data) => setSuppliersCount(countRecords(data)));
+
+    load("/inventory/", (data) => {
+      const inventoryList = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.results)
+          ? data.results
+          : null;
+      if (!inventoryList) throw new Error("Unexpected inventory response");
+      setInventory(inventoryList);
+      setInventoryCount(inventoryList.length);
+    });
+
+    load("/top-selling-items/", (data) => {
+      if (!Array.isArray(data)) throw new Error("Unexpected top items response");
+      setTopSellingItems(data);
+    });
+    load("/monthly-sales-trend/", (data) => {
+      if (!Array.isArray(data)) throw new Error("Unexpected sales trend response");
+      setMonthlySales(data);
+    });
+
+    load(
+      "/receivables-payables/",
+      (data) => {
+        const isValidAmount = (amount) =>
+          (typeof amount === "number" || typeof amount === "string") &&
+          String(amount).trim() !== "" &&
+          Number.isFinite(Number(amount));
+        if (
+          !data ||
+          !isValidAmount(data.receivables) ||
+          !isValidAmount(data.payables)
+        ) {
+          throw new Error("Unexpected receivables/payables response");
+        }
+        setFinanceData(data);
+        setFinanceLoadState("ready");
+      },
+      () => setFinanceLoadState("error")
+    );
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const COLORS = [
@@ -170,6 +157,20 @@ function DashboardPage() {
 
   const formatMoney = (value) => {
     return Number(value || 0).toLocaleString();
+  };
+
+  const formatFinanceValue = (field) => {
+    const isArabic = (i18n.resolvedLanguage || i18n.language || "")
+      .toLowerCase()
+      .startsWith("ar");
+
+    if (financeLoadState === "loading") {
+      return isArabic ? "جارٍ التحميل..." : "Loading...";
+    }
+    if (financeLoadState !== "ready" || !financeData) {
+      return isArabic ? "تعذّر تحميل البيانات" : "Data unavailable";
+    }
+    return `$${formatMoney(financeData[field])}`;
   };
 const CustomItemTick = ({ x, y, payload }) => {
   return (
@@ -252,7 +253,7 @@ const CustomItemTick = ({ x, y, payload }) => {
             </span>
 
             <strong className="dashboard-kpi-value">
-              ${formatMoney(financeData.receivables)}
+              {formatFinanceValue("receivables")}
             </strong>
 
             <span className="dashboard-kpi-description">
@@ -271,7 +272,7 @@ const CustomItemTick = ({ x, y, payload }) => {
             </span>
 
             <strong className="dashboard-kpi-value">
-              ${formatMoney(financeData.payables)}
+              {formatFinanceValue("payables")}
             </strong>
 
             <span className="dashboard-kpi-description">

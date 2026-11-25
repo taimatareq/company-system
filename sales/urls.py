@@ -65,10 +65,6 @@ path(
     sales_payment_receipt_print,
     name="sales_payment_receipt_print"
 ),
-path(
-    "receivables-payables/",
-    receivables_payables
-),
 ]
 
 urlpatterns += router.urls
