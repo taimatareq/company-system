@@ -94,7 +94,7 @@ const supplierInvoiceOptions = selectedSupplier
     )
   : [];
 
-const transactions = [
+const allTransactions = [
   ...supplierInvoices.map((invoice) => ({
     invoiceId: invoice.id,
     date: invoice.invoice_date,
@@ -106,53 +106,69 @@ const transactions = [
     credit: 0,
   })),
 
-  ...supplierPayments.map((payment) => ({
-    invoiceId: payment.invoice,
-    date: payment.payment_date,
-    movement: "Supplier Payment",
-    reference: payment.invoice_number,
-    debit: 0,
-    credit: Number(payment.amount || 0),
-  })),
-]
+  ...supplierInvoices
+    .filter((invoice) => invoice.payment_type === "cash")
+    .map((invoice) => ({
+      invoiceId: invoice.id,
+      date: invoice.invoice_date,
+      movement: "Supplier Payment",
+      isCashSettlement: true,
+      reference: invoice.invoice_number || ("PI" + String(invoice.id).padStart(5, "0")),
+      debit: 0,
+      credit: Number(invoice.total_amount_usd || 0),
+    })),
+
+  ...supplierPayments
+    .filter((payment) =>
+      supplierInvoices.some(
+        (invoice) =>
+          String(invoice.id) === String(payment.invoice) &&
+          invoice.payment_type === "credit"
+      )
+    )
+    .map((payment) => ({
+      invoiceId: payment.invoice,
+      date: payment.payment_date,
+      movement: "Supplier Payment",
+      reference:
+      supplierInvoices.find(
+        (invoice) =>
+          String(invoice.id) === String(payment.invoice)
+      )?.invoice_number ||
+      `PI-${String(payment.invoice).padStart(4, "0")}`,
+      debit: 0,
+      credit: Number(payment.amount || 0),
+    })),
+];
+const openingBalance = fromDate
+  ? allTransactions
+      .filter((row) => String(row.date || "").slice(0,10) < fromDate)
+      .reduce((sum, row) => sum + row.debit - row.credit, 0)
+  : 0;
+
+const transactions = allTransactions
 .filter((row) => {
-  const rowDate = new Date(row.date);
+  const rowDay = String(row.date || "").slice(0,10);
 
   if (fromDate) {
-    const from = new Date(fromDate);
-    if (rowDate < from) return false;
+    if (rowDay < fromDate) return false;
   }
 
   if (toDate) {
-    const to = new Date(toDate);
-    to.setHours(23,59,59,999);
-    if (rowDate > to) return false;
+    if (rowDay > toDate) return false;
   }
 
   return true;
 })
 .sort((a,b)=>{
-  if(a.invoiceId!==b.invoiceId){
-    return a.invoiceId-b.invoiceId;
-  }
-
-  if(
-    a.movement==="Purchase Invoice" &&
-    b.movement==="Supplier Payment"
-  ){
-    return -1;
-  }
-
-  if(
-    a.movement==="Supplier Payment" &&
-    b.movement==="Purchase Invoice"
-  ){
-    return 1;
-  }
-
+  const aDay=String(a.date || "").slice(0,10);
+  const bDay=String(b.date || "").slice(0,10);
+  if(aDay!==bDay) return aDay.localeCompare(bDay);
+  if(a.invoiceId!==b.invoiceId) return Number(a.invoiceId)-Number(b.invoiceId);
+  if(a.movement!==b.movement) return a.movement==="Purchase Invoice" ? -1 : 1;
   return new Date(a.date)-new Date(b.date);
-}); 
-let runningBalance = 0;
+});
+let runningBalance = openingBalance;
 
 const statementRows = transactions.map((row) => {
   runningBalance += row.debit - row.credit;
@@ -174,7 +190,7 @@ const totalPayments = statementRows.reduce(
 );
 
 const currentBalance =
-  totalPurchases - totalPayments;
+  openingBalance + totalPurchases - totalPayments;
 
 const clearFilters = () => {
   setSupplier("");
@@ -262,7 +278,12 @@ const clearFilters = () => {
         value={toDate}
         onChange={(e) => setToDate(e.target.value)}
       />
-
+      <button
+          className="clear-filters-btn"
+        onClick={clearFilters}
+      >
+        {t("clear_filters")}
+      </button>
     </div>
 
     <div className="dashboard-grid">
@@ -273,7 +294,12 @@ const clearFilters = () => {
           {selectedSupplier?.name || "-"}
         </strong>
       </div>
-
+              <div className="dashboard-card">
+        <h3>{t("opening_balance")}</h3>
+        <strong>
+          ${openingBalance.toLocaleString()}
+        </strong>
+      </div>
       <div className="dashboard-card">
         <h3>{t("total_purchases")}</h3>
         <strong>
@@ -289,7 +315,7 @@ const clearFilters = () => {
       </div>
 
       <div className="dashboard-card">
-        <h3>{t("current_balance")}</h3>
+        <h3>{t("closing_balance")}</h3>
         <strong>
           ${currentBalance.toLocaleString()}
         </strong>
@@ -307,13 +333,24 @@ const clearFilters = () => {
             <th>{t("movement")}</th>
             <th>{t("reference")}</th>
             <th>{t("debit")}</th>
-            <th>{t("credit")}</th>
+            <th>{t("supplier_statement_paid_column")}</th>
             <th>{t("balance")}</th>
           </tr>
         </thead>
 
         <tbody>
-          {statementRows.length === 0 ? (
+  {selectedSupplier && fromDate && (
+    <tr style={{ backgroundColor: "#eaf7f7", fontWeight: "bold" }}>
+      <td>{fromDate}</td>
+      <td>{t("opening_balance")}</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>${openingBalance.toLocaleString()}</td>
+    </tr>
+  )}
+
+  {statementRows.length === 0 ? (
             <tr>
               <td
                 colSpan="6"
@@ -329,7 +366,7 @@ const clearFilters = () => {
             statementRows.map((row, index) => (
               <tr key={index}>
                 <td>{row.date?.slice(0, 10)}</td>
-                <td>{row.movement}</td>
+                <td>{t(row.movement === "Purchase Invoice" ? "supplier_statement_purchase_invoice" : row.isCashSettlement ? "supplier_statement_cash_settlement" : "supplier_statement_supplier_payment")}</td>
                 <td>{row.reference}</td>
                 <td>${row.debit.toLocaleString()}</td>
                 <td>${row.credit.toLocaleString()}</td>

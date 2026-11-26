@@ -42,7 +42,19 @@ function InventoryReportPage() {
     )
       .then((res) => res.json())
       .then((data) => {
-        setRows(Array.isArray(data) ? data : []);
+        if (Array.isArray(data)) {
+          setRows(data);
+        } else if (warehouse !== "all" && item !== "all" && data && typeof data === "object" && "stock" in data && Number(data.total_movements) > 0) {
+          setRows([{
+            warehouse_name: warehouses.find((w) => String(w.id) === String(warehouse))?.name || "-",
+            item_name: items.find((i) => String(i.id) === String(item))?.name || "-",
+            quantity: data.stock,
+            status: data.status,
+            last_date: data.last_operation_date,
+          }]);
+        } else {
+          setRows([]);
+        }
       });
   };
 

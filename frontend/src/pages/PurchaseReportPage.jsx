@@ -59,18 +59,17 @@ setInvoices(purchaseList);
     return "unpaid";
   };
 
+  const localDate = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+
   const filteredInvoices = invoices.filter((invoice) => {
-    const invoiceDate = new Date(invoice.invoice_date);
+    const invoiceDay = localDate(new Date(invoice.invoice_date));
 
     if (fromDate) {
-      const from = new Date(fromDate);
-      if (invoiceDate < from) return false;
+      if (invoiceDay < fromDate) return false;
     }
 
     if (toDate) {
-      const to = new Date(toDate);
-      to.setHours(23, 59, 59, 999);
-      if (invoiceDate > to) return false;
+      if (invoiceDay > toDate) return false;
     }
 
     const selectedWarehouseName =
@@ -190,7 +189,7 @@ if (
       <button
         className="filter-btn"
         onClick={() => {
-          const today = new Date().toISOString().slice(0, 10);
+          const today = localDate(new Date());
           setFromDate(today);
           setToDate(today);
         }}
@@ -203,21 +202,17 @@ if (
         onClick={() => {
           const now = new Date();
 
-          const first = new Date(
+          const first = localDate(new Date(
             now.getFullYear(),
             now.getMonth(),
             1
-          )
-            .toISOString()
-            .slice(0, 10);
+          ));
 
-          const last = new Date(
+          const last = localDate(new Date(
             now.getFullYear(),
             now.getMonth() + 1,
             0
-          )
-            .toISOString()
-            .slice(0, 10);
+          ));
 
           setFromDate(first);
           setToDate(last);
@@ -234,8 +229,8 @@ if (
 
           lastWeek.setDate(now.getDate() - 6);
 
-          setFromDate(lastWeek.toISOString().slice(0, 10));
-          setToDate(now.toISOString().slice(0, 10));
+          setFromDate(localDate(lastWeek));
+          setToDate(localDate(now));
         }}
       >
         {t("last_7_days")}
@@ -369,7 +364,7 @@ if (
                     `PI${String(invoice.id).padStart(5, "0")}`}
                 </td>
 
-                <td>{invoice.invoice_date?.slice(0, 10)}</td>
+                <td>{invoice.invoice_date ? localDate(new Date(invoice.invoice_date)) : ""}</td>
 
                 <td>{invoice.supplier_name || invoice.supplier || "-"}</td>
 
@@ -400,7 +395,7 @@ if (
                   ).toLocaleString()}
                 </td>
 
-                <td>{getStatus(invoice)}</td>
+                <td>{t("invoice_status_" + getStatus(invoice))}</td>
               </tr>
             ))
           )}
