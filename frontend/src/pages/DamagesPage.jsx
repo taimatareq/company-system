@@ -55,6 +55,11 @@ function DamagesPage() {
     loadDamages();
     loadInventory();
   }, []);
+  const selectedDamageStock = inventory.find(
+  (row) =>
+    String(row.warehouse) === String(damageWarehouse) &&
+    String(row.item) === String(damageItem)
+);
   const handleCreateDamage = async () => {
   setDamageError("");
 
@@ -66,7 +71,22 @@ function DamagesPage() {
     setDamageError(t("please_fill_all_fields"));
     return;
   }
+  const availableStock = Number(selectedDamageStock?.quantity ?? 0);
+  const requestedQuantity = Number(damageQuantity);
 
+  if (!Number.isFinite(requestedQuantity) || requestedQuantity <= 0) {
+    setDamageError(t("damage_quantity_must_be_positive"));
+    return;
+  }
+
+  if (requestedQuantity > availableStock) {
+    setDamageError(
+      t("damage_insufficient_stock", {
+        available: availableStock
+      })
+    );
+    return;
+  }
   try {
     const response = await apiFetch("/damages/", {
       method: "POST",
@@ -87,12 +107,32 @@ function DamagesPage() {
       const data = await response.json();
       console.error("DAMAGE CREATE ERROR:", data);
 
-      const stockMatch = typeof data?.stock === "string" ? data.stock.match(/Available:\s*([\d.]+)/) : null;
+      const stockMatch = String(data?.stock || "").match(
+      /Available:\s*([\d.]+)/
+    );
+
+    if (stockMatch) {
       setDamageError(
-        stockMatch
-          ? t("damage_insufficient_stock", { available: Number(stockMatch[1]) })
-          : t("damage_create_failed")
+        t("damage_insufficient_stock", {
+          available: Number(stockMatch[1])
+        })
       );
+    } else if (data?.quantity) {
+      setDamageError(t("damage_quantity_must_be_positive"));
+    } else {
+      const errorMessage =
+        data?.item ||
+        data?.warehouse ||
+        data?.detail;
+
+      setDamageError(
+        Array.isArray(errorMessage)
+          ? errorMessage.join(" ")
+          : typeof errorMessage === "string"
+            ? errorMessage
+            : t("damage_create_failed")
+      );
+    }
       return;
     }
 
@@ -265,11 +305,7 @@ function DamagesPage() {
     setDamageNotes={setDamageNotes}
     damageError={damageError}
     setDamageError={setDamageError}
-    selectedDamageStock={inventory.find(
-      (row) =>
-        String(row.warehouse) === String(damageWarehouse) &&
-        String(row.item) === String(damageItem)
-    )}
+    selectedDamageStock={selectedDamageStock}
     handleCreateDamage={handleCreateDamage}
     onClose={() => {
       setShowDamageModal(false);

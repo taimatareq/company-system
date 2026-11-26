@@ -157,7 +157,24 @@ useEffect(() => {
     const quantity = Number(damageQuantity);
 
     if (!Number.isFinite(quantity) || quantity <= 0) {
-      setDamageError("كمية التالف يجب أن تكون أكبر من صفر");
+      setDamageError(t("damage_quantity_must_be_positive"));
+      return;
+    }
+
+    const selectedStock = inventory.find(
+      (row) =>
+        String(row.warehouse) === String(damageWarehouse) &&
+        String(row.item) === String(damageItem)
+    );
+
+    const availableStock = Number(selectedStock?.quantity ?? 0);
+
+    if (quantity > availableStock) {
+      setDamageError(
+        t("damage_insufficient_stock", {
+          available: availableStock
+        })
+      );
       return;
     }
 
@@ -182,22 +199,33 @@ useEffect(() => {
       if (!response.ok) {
         console.error("DAMAGE ERROR:", data);
 
-        const stockError = Array.isArray(data.stock)
-          ? data.stock[0]
-          : data.stock;
-        const quantityError = Array.isArray(data.quantity)
-          ? data.quantity[0]
-          : data.quantity;
-        const detailError = Array.isArray(data.detail)
-          ? data.detail[0]
-          : data.detail;
-
-        setDamageError(
-          stockError ||
-            quantityError ||
-            detailError ||
-            "فشل تسجيل التالف. تأكدي من الكمية المتوفرة."
+        const stockMatch = String(data?.stock || "").match(
+          /Available:\s*([\d.]+)/
         );
+
+        if (stockMatch) {
+          setDamageError(
+            t("damage_insufficient_stock", {
+              available: Number(stockMatch[1])
+            })
+          );
+        } else if (data?.quantity) {
+          setDamageError(t("damage_quantity_must_be_positive"));
+        } else {
+          const errorMessage =
+            data?.item ||
+            data?.warehouse ||
+            data?.detail ||
+            data?.stock;
+
+          setDamageError(
+            Array.isArray(errorMessage)
+              ? errorMessage.join(" ")
+              : typeof errorMessage === "string"
+                ? errorMessage
+                : t("damage_create_failed")
+          );
+        }
         return;
       }
 
@@ -214,7 +242,7 @@ useEffect(() => {
       setDamageSuccess(true);
     } catch (error) {
       console.error(error);
-      setDamageError("حدث خطأ أثناء تسجيل التالف");
+      setDamageError(t("damage_create_failed"));
     }
   };
 

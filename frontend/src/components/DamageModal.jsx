@@ -104,8 +104,9 @@ function DamageModal({
 
         <label>{t("damage_reason_notes")}</label>
         <textarea
-          value={damageNotes}
-          onChange={(e) => setDamageNotes(e.target.value)}
+  value={damageNotes}
+  maxLength={255}
+  onChange={(e) => setDamageNotes(e.target.value)}
           placeholder={t("damage_notes_example")}
           rows="3"
         />
