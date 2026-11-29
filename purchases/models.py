@@ -5,12 +5,8 @@ from suppliers.models import Supplier
 from finance.models import ExchangeRate
 from django.conf import settings
 from items.models import Item
-
+from cashboxes.models import CashBox
 class PurchaseInvoice(models.Model):
-    class Meta:
-        verbose_name = "Purchase Invoice"
-        verbose_name_plural = "Purchase Invoices"
-
     PAYMENT_TYPES = [
         ('cash', 'Cash'),
         ('credit', 'Credit'),
@@ -28,10 +24,17 @@ class PurchaseInvoice(models.Model):
         blank=True,
         related_name="created_purchases"
     )
+    cash_box = models.ForeignKey(
+    CashBox,
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name="purchase_invoices"
+    )
     branch = models.ForeignKey(Branch, on_delete=models.CASCADE)
     warehouse = models.ForeignKey(Warehouse, on_delete=models.CASCADE)
     supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE)
-    total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    total_amount = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     invoice_date = models.DateTimeField()
     # total_amount = models.DecimalField(max_digits=10, decimal_places=2)
 
@@ -84,11 +87,17 @@ class PurchasePayment(models.Model):
         on_delete=models.CASCADE,
         related_name='payments'
     )
-
+    cash_box = models.ForeignKey(
+        CashBox,
+        on_delete=models.PROTECT,
+        related_name="purchase_payments",
+        null=True,
+        blank=True
+    )
     payment_date = models.DateTimeField()
 
     amount = models.DecimalField(
-        max_digits=14,
+        max_digits=18,
         decimal_places=2
     )
 
@@ -101,13 +110,6 @@ class PurchasePayment(models.Model):
     created_at = models.DateTimeField(
         auto_now_add=True
     )
-
-    def __str__(self):
-        return f"Purchase Payment {self.id} - Invoice {self.invoice.id}"
-
-    class Meta:
-        verbose_name = "Purchase Payment"
-        verbose_name_plural = "Purchase Payments"
 
     def __str__(self):
         return f"Purchase Payment {self.id} - Invoice {self.invoice.id}"

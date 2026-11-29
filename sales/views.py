@@ -26,6 +26,7 @@ from returns.models import SalesReturnItem
 from django.db.models import OuterRef, Subquery
 from django.db.models.functions import Coalesce
 from django.db.models import Q, Value
+from datetime import datetime
 from rest_framework.exceptions import ValidationError
 class SalesInvoiceViewSet(viewsets.ModelViewSet):
     queryset = SalesInvoice.objects.none()
@@ -122,7 +123,7 @@ class SalesInvoiceViewSet(viewsets.ModelViewSet):
         raise MethodNotAllowed(
             "DELETE",
             detail="Sales invoices cannot be deleted directly."
-        ) 
+        )
 from django.shortcuts import render
 from .models import SalesInvoice
 
@@ -255,24 +256,73 @@ def warehouse_items(request):
 
     return Response(data)
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def top_selling_items(request):
+    from django.db.models import F, DecimalField
+
+    membership = getattr(
+        request.user,
+        "organization_membership",
+        None
+    )
+
+    if (
+        membership is None
+        or not membership.is_active
+        or not membership.organization.is_active
+    ):
+        raise PermissionDenied("No active organization.")
+
+    returned_quantity = (
+        SalesReturnItem.objects.filter(
+            invoice_item_id=OuterRef("pk"),
+            sales_return__status="confirmed"
+        )
+        .order_by()
+        .values("invoice_item_id")
+        .annotate(total=Sum("quantity"))
+        .values("total")[:1]
+    )
+
+    quantity_field = DecimalField(
+        max_digits=18,
+        decimal_places=2
+    )
 
     data = (
         SalesInvoiceItem.objects
-        .values("item__name")
-        .annotate(total_quantity=Sum("quantity"))
-        .order_by("-total_quantity")[:5]
+        .filter(
+            invoice__is_applied=True,
+            invoice__branch__organization=membership.organization
+        )
+        .annotate(
+            returned_quantity=Coalesce(
+                Subquery(
+                    returned_quantity,
+                    output_field=quantity_field
+                ),
+                Value(
+                    Decimal("0.00"),
+                    output_field=quantity_field
+                )
+            )
+        )
+        .annotate(
+            net_quantity=F("quantity") - F("returned_quantity")
+        )
+        .values("item_id", "item__name")
+        .annotate(total_quantity=Sum("net_quantity"))
+        .filter(total_quantity__gt=0)
+        .order_by("-total_quantity", "item_id")[:5]
     )
 
-    result = [
+    return Response([
         {
             "name": row["item__name"],
-            "quantity": row["total_quantity"],
+            "quantity": row["total_quantity"]
         }
         for row in data
-    ]
-
-    return Response(result)
+    ])
 from django.db.models import Sum
 from django.db.models.functions import TruncMonth
 from rest_framework.decorators import api_view
@@ -280,81 +330,67 @@ from rest_framework.response import Response
 
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def monthly_sales_trend(request):
+    from django.db.models.functions import TruncMonth
 
-    data = (
-        SalesInvoice.objects
-        .annotate(
-            month=TruncMonth(
-                "invoice_date"
-            )
+    membership = getattr(
+        request.user,
+        "organization_membership",
+        None
+    )
+
+    if (
+        membership is None
+        or not membership.is_active
+        or not membership.organization.is_active
+    ):
+        raise PermissionDenied("No active organization.")
+
+    invoices = (
+        SalesInvoice.objects.filter(
+            is_applied=True,
+            branch__organization=membership.organization
         )
-        .values("month")
-        .annotate(
-            total=Sum(
-                "total_amount_usd"
-            )
-        )
+        .annotate(month=TruncMonth("invoice_date"))
+        .prefetch_related("returns")
         .order_by("month")
     )
 
-    result = [
+    monthly_totals = {}
 
-        {
+    for invoice in invoices:
+        returned = sum(
+            (
+                item.total_amount_usd
+                for item in invoice.returns.all()
+                if item.status == "confirmed"
+            ),
+            Decimal("0.00")
+        )
 
-            "month":
-            row["month"].strftime("%b"),
+        net_total = invoice.total_amount_usd - returned
 
-            "total":
-            row["total"] or 0
+        month = invoice.month.strftime("%Y-%m")
 
-        }
+        monthly_totals[month] = (
+            monthly_totals.get(
+                month,
+                Decimal("0.00")
+            ) + net_total
+        )
 
-        for row in data
-
-    ]
-
-    return Response(result)
+    return Response([
+    {
+        "month": datetime.strptime(month, "%Y-%m").strftime("%b"),
+        "total": total
+    }
+    for month, total in sorted(monthly_totals.items())
+])
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from django.db.models import Sum
 
-@api_view(["GET"])
-def receivables_payables(request):
-
-    receivables = (
-        SalesInvoice.objects
-        .filter(status="unpaid")
-        .aggregate(
-            total=Sum(
-                "total_amount_usd"
-            )
-        )
-    )
-
-    payables = (
-        PurchaseInvoice.objects
-        .filter(status="unpaid")
-        .aggregate(
-            total=Sum(
-                "total_amount_usd"
-            )
-        )
-    )
-
-    return Response({
-
-        "receivables":
-
-        receivables["total"]
-        or 0,
-
-        "payables":
-
-        payables["total"]
-        or 0
-
-    })
 class SalesPaymentViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "head", "options"]
     serializer_class = SalesPaymentSerializer
@@ -461,68 +497,47 @@ def sales_payment_receipt_print(request, payment_id):
     })
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def receivables_payables(request):
+    from purchases.services import get_purchase_invoice_balance
+    from sales.services import get_sales_invoice_balance
 
-    sales_total = 0
+    membership = getattr(
+        request.user,
+        "organization_membership",
+        None
+    )
 
-    for invoice in SalesInvoice.objects.all():
+    if (
+        membership is None
+        or not membership.is_active
+        or not membership.organization.is_active
+    ):
+        raise PermissionDenied("No active organization.")
 
-        paid = (
-            invoice.payments.aggregate(
-                total=Sum("amount")
-            )["total"] or 0
-        )
+    sales_total = Decimal("0.00")
+    purchase_total = Decimal("0.00")
 
-        total_returned = (
-            invoice.returns.filter(
-                status="confirmed"
-            ).aggregate(
-                total=Sum("total_amount_usd")
-            )["total"] or 0
-        )
+    sales_invoices = SalesInvoice.objects.filter(
+        branch__organization=membership.organization,
+        is_applied=True
+    )
+    for invoice in sales_invoices:
+        balance = get_sales_invoice_balance(invoice)
+        sales_total += balance["remaining"]
+    purchase_invoices = PurchaseInvoice.objects.filter(
+        branch__organization=membership.organization,
+        is_applied=True
+    )
 
-        total_refunded = (
-            SalesReturnRefund.objects.filter(
-                sales_return__invoice=invoice
-            ).aggregate(
-                total=Sum("amount")
-            )["total"] or 0
-        )
-
-        remaining = (
-            invoice.total_amount_usd
-            - total_returned
-            - paid
-            + total_refunded
-        )
-
-        sales_total += max(remaining, 0)
-
-    purchase_total = 0
-
-    for invoice in PurchaseInvoice.objects.all():
-
-        paid = (
-            invoice.payments.aggregate(
-                total=Sum("amount")
-            )["total"] or 0
-        )
-
-        remaining = (
-            invoice.total_amount_usd
-            - paid
-        )
-
-        purchase_total += max(
-            remaining,
-            0
-        )
+    for invoice in purchase_invoices:
+        balance = get_purchase_invoice_balance(invoice)
+        purchase_total += balance["remaining"]
 
     return Response({
         "receivables": sales_total,
         "payables": purchase_total
     })
-     
 
 from django.db.models import F, Min, Max, Count, Sum, DecimalField, ExpressionWrapper
 from django.utils.dateparse import parse_date
@@ -551,7 +566,21 @@ def sales_average_price_report(request):
             invoice__customer_id=customer_id
         )
 
-        # فلترة إلى تاريخ
+        # فلترة من تاريخ
+    if date_from:
+        parsed_from = parse_date(date_from)
+
+        if not parsed_from:
+            return Response(
+                {"detail": "Invalid date_from"},
+                status=400
+            )
+
+        queryset = queryset.filter(
+            invoice__invoice_date__date__gte=parsed_from
+        )
+
+    # فلترة إلى تاريخ
     if date_to:
         parsed_to = parse_date(date_to)
 
@@ -565,6 +594,17 @@ def sales_average_price_report(request):
             invoice__invoice_date__date__lte=parsed_to
         )
 
+    # التحقق من الفترة الزمنية
+    if date_from and date_to and parsed_from > parsed_to:
+        return Response(
+            {"detail": "date_from must not be after date_to"},
+            status=400
+        )
+        if date_from and date_to and parsed_from > parsed_to:
+            return Response(
+                {"detail": "date_from must not be after date_to"},
+                status=400
+            )
     # احتساب المرتجعات المؤكدة
     confirmed_returns = SalesReturnItem.objects.filter(
         invoice_item_id=OuterRef("pk"),

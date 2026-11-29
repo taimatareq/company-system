@@ -19,7 +19,7 @@ from django.db.models import Sum
 from cashboxes.models import CashBoxTransaction
 from django.utils import timezone
 from django.db import transaction
-
+from .services import get_sales_invoice_balance
 class SalesInvoiceItemSerializer(serializers.ModelSerializer):
 
     item_name = serializers.CharField(
@@ -83,6 +83,11 @@ class SalesInvoiceItemSerializer(serializers.ModelSerializer):
 class SalesInvoiceSerializer(serializers.ModelSerializer):
     total_paid = serializers.SerializerMethodField()
     remaining = serializers.SerializerMethodField()
+
+    total_returned = serializers.SerializerMethodField()
+    total_refunded = serializers.SerializerMethodField()
+    net_total = serializers.SerializerMethodField()
+    net_paid = serializers.SerializerMethodField()
 
     branch_name = serializers.CharField(
         source="branch.name",
@@ -159,31 +164,42 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
             )["total"]
             or 0
         )
-
-    def get_remaining(self, obj):
-        total_paid = self.get_total_paid(obj)
-
-        total_returned = (
-            obj.returns.filter(status="confirmed")
-            .aggregate(total=Sum("total_amount_usd"))["total"]
+    def get_total_returned(self, obj):
+        return (
+            obj.returns.filter(
+                status="confirmed"
+            ).aggregate(
+                total=Sum("total_amount_usd")
+            )["total"]
             or Decimal("0.00")
         )
 
-        total_refunded = (
+    def get_total_refunded(self, obj):
+        return (
             SalesReturnRefund.objects.filter(
                 sales_return__invoice=obj
-            ).aggregate(total=Sum("amount"))["total"]
+            ).aggregate(
+                total=Sum("amount")
+            )["total"]
             or Decimal("0.00")
         )
 
-        remaining = (
+    def get_net_total(self, obj):
+        return (
             obj.total_amount_usd
-            - total_returned
-            - total_paid
-            + total_refunded
+            - self.get_total_returned(obj)
         )
 
-        return max(Decimal("0.00"), remaining)
+    def get_net_paid(self, obj):
+        return (
+            self.get_total_paid(obj)
+            - self.get_total_refunded(obj)
+        )
+    def get_remaining(self, obj):
+        if not obj.is_applied:
+            return Decimal("0.00")
+
+        return get_sales_invoice_balance(obj)["remaining"]
     def validate(self, data):
         organization = self.get_organization()
 

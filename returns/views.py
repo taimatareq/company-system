@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.shortcuts import render
 from rest_framework.exceptions import NotFound
-from .models import SalesReturnRefund
+from .models import SalesReturnRefund, PurchaseReturnRefund
 from .models import SalesReturn, PurchaseReturn
 from .serializers import (
     SalesReturnSerializer,
@@ -166,17 +166,126 @@ class PurchaseReturnViewSet(BaseReturnViewSet):
     queryset = (
         PurchaseReturn.objects
         .select_related("invoice", "created_by")
-        .prefetch_related("items")
+        .prefetch_related("items", "refunds")
         .all()
     )
+
     serializer_class = PurchaseReturnSerializer
+
+    def get_queryset(self):
+        membership = getattr(
+            self.request.user,
+            "organization_membership",
+            None
+        )
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied("No active organization.")
+
+        return (
+            PurchaseReturn.objects
+            .filter(
+                invoice__branch__organization=membership.organization
+            )
+            .select_related("invoice", "created_by")
+            .prefetch_related("items", "refunds")
+        )
 
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):
         try:
-            purchase_return = confirm_purchase_return(pk)
+            purchase_return = self.get_object()
+
+            cash_box_id = request.data.get("cash_box_id")
+
+            if cash_box_id is not None:
+                try:
+                    if not str(cash_box_id).isdigit():
+                        raise ValueError()
+
+                    cash_box_id = int(cash_box_id)
+
+                    if cash_box_id <= 0:
+                        raise ValueError()
+
+                except (TypeError, ValueError):
+                    raise ValidationError({
+                        "cash_box_id": "Invalid cash box ID."
+                    })
+
+            purchase_return = confirm_purchase_return(
+                purchase_return.pk,
+                cash_box_id=cash_box_id
+            )
+
         except DjangoValidationError as exc:
             raise ValidationError(exc.messages)
 
         serializer = self.get_serializer(purchase_return)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="refund-receipt"
+    )
+    def refund_receipt(self, request, pk=None):
+        purchase_return = self.get_object()
+
+        if purchase_return.status != "confirmed":
+            raise NotFound(
+                "Confirmed purchase return not found."
+            )
+
+        refunds = (
+            PurchaseReturnRefund.objects
+            .filter(purchase_return=purchase_return)
+            .select_related("cash_box", "cash_transaction")
+            .order_by("id")
+        )
+
+        if not refunds.exists():
+            raise NotFound(
+                "No cash refund exists for this purchase return."
+            )
+
+        language = request.query_params.get("lang", "ar")
+
+        if language not in ("ar", "en"):
+            language = "ar"
+
+        returned_items = []
+
+        for return_item in purchase_return.items.select_related(
+            "invoice_item__item"
+        ):
+            returned_items.append({
+                "name": return_item.invoice_item.item.name,
+                "quantity": return_item.quantity,
+                "unit_cost_usd": return_item.unit_cost_usd,
+                "total_usd": (
+                    return_item.quantity *
+                    return_item.unit_cost_usd
+                ),
+            })
+        return render(
+            request,
+            "receipts/purchase_return_refund_receipt.html",
+            {
+                "purchase_return": purchase_return,
+                "invoice": purchase_return.invoice,
+                "refunds": refunds,
+                "total_refunded": sum(
+                    refund.amount for refund in refunds
+                ),
+                "language": language,
+                "returned_items": returned_items,
+            }
+        )

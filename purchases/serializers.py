@@ -1,15 +1,14 @@
-
 from decimal import Decimal
-
 from rest_framework import serializers
 from django.db.models import Sum
-
+from django.db import transaction
+from cashboxes.models import CashBoxTransaction
 from .models import (
     PurchaseInvoice,
     PurchaseInvoiceItem,
     PurchasePayment,
 )
-
+from .services import get_purchase_invoice_balance
 
 class PurchaseInvoiceItemInputSerializer(serializers.Serializer):
     item = serializers.IntegerField()
@@ -35,6 +34,11 @@ class PurchaseInvoiceCreateSerializer(serializers.Serializer):
     branch = serializers.IntegerField()
     warehouse = serializers.IntegerField()
     supplier = serializers.IntegerField()
+    cash_box = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1
+    )
     invoice_date = serializers.DateTimeField()
     payment_type = serializers.ChoiceField(choices=["cash", "credit"])
     due_date = serializers.DateField(required=False, allow_null=True)
@@ -46,10 +50,20 @@ class PurchaseInvoiceCreateSerializer(serializers.Serializer):
     items = PurchaseInvoiceItemInputSerializer(many=True)
 
     def validate(self, data):
-        if data.get("payment_type") == "credit" and not data.get("due_date"):
+        payment_type = data.get("payment_type")
+
+        if payment_type == "credit" and not data.get("due_date"):
             raise serializers.ValidationError({
                 "due_date": "Due date is required for credit invoices."
             })
+
+        if payment_type == "cash" and not data.get("cash_box"):
+            raise serializers.ValidationError({
+                "cash_box": "Cash box is required for cash invoices."
+            })
+
+        if payment_type == "credit":
+            data["cash_box"] = None
 
         return data
 
@@ -172,30 +186,145 @@ class PurchasePaymentSerializer(serializers.ModelSerializer):
         model = PurchasePayment
         fields = "__all__"
 
+        extra_kwargs = {
+            "cash_box": {
+                "required": True,
+                "allow_null": False,
+            }
+        }
+
     def get_invoice_number(self, obj):
         return f"PI{str(obj.invoice.id).zfill(5)}"
 
-    def create(self, validated_data):
-        payment = PurchasePayment.objects.create(**validated_data)
+    def get_organization(self):
+        request = self.context.get("request")
 
-        invoice = payment.invoice
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        ) if request else None
 
-        total_paid = (
-            invoice.payments.aggregate(
-                total=Sum("amount")
-            )["total"]
-            or 0
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise serializers.ValidationError(
+                "No active organization."
+            )
+
+        return membership.organization
+
+    def get_invoice_balance(self, invoice):
+        balance = get_purchase_invoice_balance(invoice)
+
+        return (
+            balance["net_total"],
+            balance["net_paid"],
+            balance["remaining"],
+        )
+    def validate_payment(self, invoice, cash_box, amount):
+        organization = self.get_organization()
+
+        if invoice.branch.organization_id != organization.id:
+            raise serializers.ValidationError({
+                "invoice": "Invoice does not belong to your organization."
+            })
+
+        if not invoice.is_applied:
+            raise serializers.ValidationError({
+                "invoice": "Invoice is not applied."
+            })
+
+        if invoice.payment_type != "credit":
+            raise serializers.ValidationError({
+                "invoice": "Manual payments are only allowed for credit invoices."
+            })
+
+        if cash_box.branch.organization_id != organization.id:
+            raise serializers.ValidationError({
+                "cash_box": "Cash box does not belong to your organization."
+            })
+
+        if cash_box.box_type != "cash":
+            raise serializers.ValidationError({
+                "cash_box": "Selected cash box must be a cash box."
+            })
+
+        if cash_box.branch_id != invoice.branch_id:
+            raise serializers.ValidationError({
+                "cash_box": "Cash box must belong to the invoice branch."
+            })
+
+        if amount <= 0:
+            raise serializers.ValidationError({
+                "amount": "Payment amount must be greater than zero."
+            })
+
+        net_total, net_paid, remaining = (
+            self.get_invoice_balance(invoice)
         )
 
-        invoice_total = invoice.total_amount_usd
+        if remaining <= 0:
+            raise serializers.ValidationError({
+                "invoice": "Invoice is already fully paid."
+            })
 
-        if total_paid <= 0:
-            invoice.status = "unpaid"
-        elif total_paid < invoice_total:
+        if amount > remaining:
+            raise serializers.ValidationError({
+                "amount": (
+                    f"Payment cannot exceed remaining amount: "
+                    f"{remaining}"
+                )
+            })
+
+        return net_total, net_paid
+
+    def validate(self, data):
+        self.validate_payment(
+            invoice=data["invoice"],
+            cash_box=data["cash_box"],
+            amount=data["amount"]
+        )
+
+        return data
+
+    @transaction.atomic
+    def create(self, validated_data):
+        invoice = PurchaseInvoice.objects.select_for_update().get(
+            pk=validated_data["invoice"].pk
+        )
+
+        cash_box = validated_data["cash_box"]
+        amount = validated_data["amount"]
+
+        net_total, net_paid = self.validate_payment(
+            invoice=invoice,
+            cash_box=cash_box,
+            amount=amount
+        )
+
+        validated_data["invoice"] = invoice
+
+        payment = PurchasePayment.objects.create(
+            **validated_data
+        )
+
+        new_total_paid = net_paid + amount
+
+        if new_total_paid < net_total:
             invoice.status = "partial"
         else:
             invoice.status = "paid"
 
-        invoice.save()
+        invoice.save(update_fields=["status"])
+
+        CashBoxTransaction.objects.create(
+            cash_box=cash_box,
+            transaction_type="out",
+            amount=amount,
+            description=f"purchase_payment:{payment.id}:{invoice.id}"
+        )
 
         return payment

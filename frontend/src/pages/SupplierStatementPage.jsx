@@ -3,8 +3,8 @@ import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 
 function SupplierStatementPage() {
-    const { t } = useTranslation();
-
+  const { t } = useTranslation();
+  const [purchaseReturns, setPurchaseReturns] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [payments, setPayments] = useState([]);
@@ -15,41 +15,56 @@ function SupplierStatementPage() {
   const [toDate, setToDate] = useState("");
 
   const loadData = () => {
-    Promise.all([
-      apiFetch("/suppliers/"),
-      apiFetch("/purchase-invoices/"),
-      apiFetch("/purchase-payments/"),
-    ])
-      .then((responses) =>
-        Promise.all(responses.map((res) => res.json()))
+  Promise.all([
+    apiFetch("/suppliers/"),
+    apiFetch("/purchase-invoices/"),
+    apiFetch("/purchase-payments/"),
+    apiFetch("/purchase-returns/"),
+  ])
+    .then((responses) =>
+      Promise.all(
+        responses.map((res) => {
+          if (!res.ok) {
+            throw new Error("Failed to load supplier statement");
+          }
+          return res.json();
+        })
       )
-      .then(([suppliersData, invoicesData, paymentsData]) => {
-        setSuppliers(
-          Array.isArray(suppliersData)
-            ? suppliersData
-            : suppliersData.results || []
-        );
+    )
+    .then(([suppliersData, invoicesData, paymentsData, returnsData]) => {
+      setSuppliers(
+        Array.isArray(suppliersData)
+          ? suppliersData
+          : suppliersData.results || []
+      );
 
-        setInvoices(
-          Array.isArray(invoicesData)
-            ? invoicesData
-            : invoicesData.results || []
-        );
+      setInvoices(
+        Array.isArray(invoicesData)
+          ? invoicesData
+          : invoicesData.results || []
+      );
 
-        setPayments(
-          Array.isArray(paymentsData)
-            ? paymentsData
-            : paymentsData.results || []
-        );
-      });
-  };
+      setPayments(
+        Array.isArray(paymentsData)
+          ? paymentsData
+          : paymentsData.results || []
+      );
+
+      setPurchaseReturns(
+        Array.isArray(returnsData)
+          ? returnsData
+          : returnsData.results || []
+      );
+    })
+    .catch((error) => {
+      console.error("Error loading supplier statement:", error);
+    });
+};
 
   useEffect(() => {
     loadData();
   }, []);
-// console.log("PURCHASE PAYMENTS:");
 
-// console.log(payments[0]);
 const selectedSupplier = suppliers.find(
     (s) => String(s.id) === String(supplier)
   );
@@ -93,52 +108,109 @@ const supplierInvoiceOptions = selectedSupplier
         invoice.supplier === selectedSupplier.name
     )
   : [];
+const supplierReturns = purchaseReturns.filter(
+  (purchaseReturn) =>
+    purchaseReturn.status === "confirmed" &&
+    supplierInvoices.some(
+      (invoice) =>
+        Number(invoice.id) === Number(purchaseReturn.invoice)
+    )
+);
+const automaticCashPayments = supplierPayments.filter(
+  (payment) =>
+    payment.notes === "Automatic cash purchase payment"
+);
 
 const allTransactions = [
+  // فواتير المشتريات
   ...supplierInvoices.map((invoice) => ({
     invoiceId: invoice.id,
     date: invoice.invoice_date,
     movement: "Purchase Invoice",
     reference:
       invoice.invoice_number ||
-      `PI${String(invoice.id).padStart(5, "0")}`,
+      `PI-${String(invoice.id).padStart(4, "0")}`,
     debit: Number(invoice.total_amount_usd || 0),
     credit: 0,
   })),
 
+  // تسوية الفواتير النقدية القديمة فقط
   ...supplierInvoices
-    .filter((invoice) => invoice.payment_type === "cash")
+    .filter(
+      (invoice) =>
+        invoice.payment_type === "cash" &&
+        !automaticCashPayments.some(
+          (payment) =>
+            String(payment.invoice) === String(invoice.id)
+        )
+    )
     .map((invoice) => ({
       invoiceId: invoice.id,
       date: invoice.invoice_date,
       movement: "Supplier Payment",
       isCashSettlement: true,
-      reference: invoice.invoice_number || ("PI" + String(invoice.id).padStart(5, "0")),
+      reference:
+        invoice.invoice_number ||
+        `PI-${String(invoice.id).padStart(4, "0")}`,
       debit: 0,
       credit: Number(invoice.total_amount_usd || 0),
     })),
 
+  // الدفعات الفعلية
   ...supplierPayments
     .filter((payment) =>
       supplierInvoices.some(
         (invoice) =>
           String(invoice.id) === String(payment.invoice) &&
-          invoice.payment_type === "credit"
+          (
+            invoice.payment_type === "credit" ||
+            (
+              invoice.payment_type === "cash" &&
+              payment.notes === "Automatic cash purchase payment"
+            )
+          )
       )
     )
     .map((payment) => ({
       invoiceId: payment.invoice,
       date: payment.payment_date,
       movement: "Supplier Payment",
+      isCashSettlement:
+        payment.notes === "Automatic cash purchase payment",
       reference:
-      supplierInvoices.find(
-        (invoice) =>
-          String(invoice.id) === String(payment.invoice)
-      )?.invoice_number ||
-      `PI-${String(payment.invoice).padStart(4, "0")}`,
+        supplierInvoices.find(
+          (invoice) =>
+            String(invoice.id) === String(payment.invoice)
+        )?.invoice_number ||
+        `PI-${String(payment.invoice).padStart(4, "0")}`,
       debit: 0,
       credit: Number(payment.amount || 0),
     })),
+    // مرتجعات المشتريات المؤكدة
+  ...supplierReturns.map((purchaseReturn) => ({
+    invoiceId: purchaseReturn.invoice,
+    date:
+      purchaseReturn.confirmed_at ||
+      purchaseReturn.return_date,
+    movement: "Purchase Return",
+    reference:
+      `PR-${String(purchaseReturn.id).padStart(4, "0")}`,
+    debit: 0,
+    credit: Number(purchaseReturn.total_amount_usd || 0),
+  })),
+
+  // المبالغ المستردة من المورد
+  ...supplierReturns.flatMap((purchaseReturn) =>
+    (purchaseReturn.refunds || []).map((refund) => ({
+      invoiceId: purchaseReturn.invoice,
+      date: refund.created_at,
+      movement: "Supplier Refund",
+      reference:
+        `PR-${String(purchaseReturn.id).padStart(4, "0")}`,
+      debit: Number(refund.amount || 0),
+      credit: 0,
+    }))
+  ),
 ];
 const openingBalance = fromDate
   ? allTransactions
@@ -160,13 +232,32 @@ const transactions = allTransactions
 
   return true;
 })
-.sort((a,b)=>{
-  const aDay=String(a.date || "").slice(0,10);
-  const bDay=String(b.date || "").slice(0,10);
-  if(aDay!==bDay) return aDay.localeCompare(bDay);
-  if(a.invoiceId!==b.invoiceId) return Number(a.invoiceId)-Number(b.invoiceId);
-  if(a.movement!==b.movement) return a.movement==="Purchase Invoice" ? -1 : 1;
-  return new Date(a.date)-new Date(b.date);
+.sort((a, b) => {
+  const aDay = String(a.date || "").slice(0, 10);
+  const bDay = String(b.date || "").slice(0, 10);
+
+  if (aDay !== bDay) {
+    return aDay.localeCompare(bDay);
+  }
+
+  if (Number(a.invoiceId) !== Number(b.invoiceId)) {
+    return Number(a.invoiceId) - Number(b.invoiceId);
+  }
+
+  const movementOrder = {
+    "Purchase Invoice": 0,
+    "Supplier Payment": 1,
+    "Purchase Return": 2,
+    "Supplier Refund": 3,
+  };
+
+  if (a.movement === "Purchase Invoice") return -1;
+  if (b.movement === "Purchase Invoice") return 1;
+
+  return (
+    new Date(a.date) - new Date(b.date) ||
+    movementOrder[a.movement] - movementOrder[b.movement]
+  );
 });
 let runningBalance = openingBalance;
 
@@ -179,18 +270,28 @@ const statementRows = transactions.map((row) => {
   };
 });
 
-const totalPurchases = statementRows.reduce(
-  (sum, row) => sum + Number(row.debit || 0),
-  0
-);
+const totalPurchases = statementRows
+  .filter((row) => row.movement === "Purchase Invoice")
+  .reduce((sum, row) => sum + row.debit, 0);
 
-const totalPayments = statementRows.reduce(
-  (sum, row) => sum + Number(row.credit || 0),
-  0
-);
+const totalPayments = statementRows
+  .filter((row) => row.movement === "Supplier Payment")
+  .reduce((sum, row) => sum + row.credit, 0);
+
+const totalReturns = statementRows
+  .filter((row) => row.movement === "Purchase Return")
+  .reduce((sum, row) => sum + row.credit, 0);
+
+const totalRefunds = statementRows
+  .filter((row) => row.movement === "Supplier Refund")
+  .reduce((sum, row) => sum + row.debit, 0);
 
 const currentBalance =
-  openingBalance + totalPurchases - totalPayments;
+  openingBalance +
+  totalPurchases -
+  totalPayments -
+  totalReturns +
+  totalRefunds;
 
 const clearFilters = () => {
   setSupplier("");
@@ -313,7 +414,19 @@ const clearFilters = () => {
           ${totalPayments.toLocaleString()}
         </strong>
       </div>
+<div className="dashboard-card">
+  <h3>{t("total_purchase_returns")}</h3>
+  <strong>
+    ${totalReturns.toLocaleString()}
+  </strong>
+</div>
 
+<div className="dashboard-card">
+  <h3>{t("total_supplier_refunds")}</h3>
+  <strong>
+    ${totalRefunds.toLocaleString()}
+  </strong>
+</div>
       <div className="dashboard-card">
         <h3>{t("closing_balance")}</h3>
         <strong>
@@ -366,7 +479,19 @@ const clearFilters = () => {
             statementRows.map((row, index) => (
               <tr key={index}>
                 <td>{row.date?.slice(0, 10)}</td>
-                <td>{t(row.movement === "Purchase Invoice" ? "supplier_statement_purchase_invoice" : row.isCashSettlement ? "supplier_statement_cash_settlement" : "supplier_statement_supplier_payment")}</td>
+                <td>
+  {t(
+    row.movement === "Purchase Invoice"
+      ? "supplier_statement_purchase_invoice"
+      : row.movement === "Purchase Return"
+      ? "supplier_statement_purchase_return"
+      : row.movement === "Supplier Refund"
+      ? "supplier_statement_supplier_refund"
+      : row.isCashSettlement
+      ? "supplier_statement_cash_settlement"
+      : "supplier_statement_supplier_payment"
+  )}
+</td>
                 <td>{row.reference}</td>
                 <td>${row.debit.toLocaleString()}</td>
                 <td>${row.credit.toLocaleString()}</td>

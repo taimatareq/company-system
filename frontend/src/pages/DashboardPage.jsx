@@ -36,123 +36,123 @@ function DashboardPage() {
   const [topSellingItems, setTopSellingItems] = useState([]);
   const [monthlySales, setMonthlySales] = useState([]);
 
-  const [financeData, setFinanceData] = useState({
-    receivables: 0,
-    payables: 0,
-  });
+  const [financeData, setFinanceData] = useState(null);
+  const [financeLoadState, setFinanceLoadState] = useState("loading");
 
   useEffect(() => {
-    Promise.all([
-      apiFetch("/sales-invoices/"),
-      apiFetch("/purchase-invoices/"),
-      apiFetch("/items/"),
-      apiFetch("/customers/"),
-      apiFetch("/suppliers/"),
-      apiFetch("/inventory/"),
-      apiFetch("/top-selling-items/"),
-      apiFetch("/monthly-sales-trend/"),
-      apiFetch("/receivables-payables/"),
-    ])
-      .then((responses) =>
-        Promise.all(responses.map((response) => response.json()))
-      )
-      .then(
-        ([
-          sales,
-          purchases,
-          items,
-          customers,
-          suppliers,
-          inventoryData,
-          topItems,
-          monthlyTrend,
-          finance,
-        ]) => {
-          setSalesCount(
-            Array.isArray(sales)
-              ? sales.length
-              : sales.results?.length || 0
-          );
+  let active = true;
 
-          setPurchaseCount(
-            Array.isArray(purchases)
-              ? purchases.length
-              : purchases.results?.length || 0
-          );
+  const load = async (endpoint, onSuccess, onFailure) => {
+    try {
+      const response = await apiFetch(endpoint);
 
-          setItemsCount(
-            Array.isArray(items)
-              ? items.length
-              : items.results?.length || 0
-          );
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
 
-          setCustomersCount(
-            Array.isArray(customers)
-              ? customers.length
-              : customers.results?.length || 0
-          );
+      const data = await response.json();
 
-          setSuppliersCount(
-            Array.isArray(suppliers)
-              ? suppliers.length
-              : suppliers.results?.length || 0
-          );
+      if (active) onSuccess(data);
+    } catch (error) {
+      console.error(endpoint, error);
 
-          const inventoryList = Array.isArray(inventoryData)
-            ? inventoryData
-            : inventoryData?.results || [];
+      if (active && onFailure) onFailure();
+    }
+  };
 
-          setInventory(inventoryList);
-          setInventoryCount(inventoryList.length);
+  const getList = (data) => {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.results)) return data.results;
 
-          setTopSellingItems(
-            Array.isArray(topItems) ? topItems : []
-          );
+    throw new Error("Invalid list response");
+  };
 
-          setMonthlySales(
-            Array.isArray(monthlyTrend) ? monthlyTrend : []
-          );
+  load("/sales-invoices/", data =>
+    setSalesCount(data.count ?? getList(data).length)
+  );
 
-          setFinanceData(
-            finance || {
-              receivables: 0,
-              payables: 0,
-            }
-          );
-        }
-      )
-      .catch((error) => {
-        console.error(error);
-      });
-  }, []);
+  load("/purchase-invoices/", data =>
+    setPurchaseCount(data.count ?? getList(data).length)
+  );
+
+  load("/items/", data =>
+    setItemsCount(data.count ?? getList(data).length)
+  );
+
+  load("/customers/", data =>
+    setCustomersCount(data.count ?? getList(data).length)
+  );
+
+  load("/suppliers/", data =>
+    setSuppliersCount(data.count ?? getList(data).length)
+  );
+
+  load("/inventory/", data => {
+    const list = getList(data);
+    setInventory(list);
+    setInventoryCount(list.length);
+  });
+
+  load("/top-selling-items/", data =>
+    setTopSellingItems(getList(data))
+  );
+
+  load("/monthly-sales-trend/", data =>
+    setMonthlySales(getList(data))
+  );
+
+  load(
+    "/receivables-payables/",
+    data => {
+      const validAmount = value =>
+        value !== null &&
+        value !== undefined &&
+        String(value).trim() !== "" &&
+        Number.isFinite(Number(value));
+
+      if (
+        !validAmount(data.receivables) ||
+        !validAmount(data.payables)
+      ) {
+        throw new Error("Invalid finance response");
+      }
+
+      setFinanceData(data);
+      setFinanceLoadState("ready");
+    },
+    () => setFinanceLoadState("error")
+  );
+
+  return () => {
+    active = false;
+  };
+}, []);
 
   const COLORS = [
-    "#078B9A",
-    "#42B8C4",
-    "#9EDDE3",
-    "#D7F0F2",
-  ];
+  "#078B9A",
+  "#42B8C4",
+  "#9EDDE3",
+  "#D7F0F2",
+  "#F59E0B",
+  "#64748B",
+  "#EF4444",
+  "#6366F1",
+];
 
-  const operationChartData = [
-    {
-      name: t("purchase"),
-      value: inventory.filter(
-        (row) => row.operation_type === "purchase"
-      ).length,
-    },
-    {
-      name: t("sale"),
-      value: inventory.filter(
-        (row) => row.operation_type === "sale"
-      ).length,
-    },
-    {
-      name: t("damage"),
-      value: inventory.filter(
-        (row) => row.operation_type === "damage"
-      ).length,
-    },
-  ];
+  const operationCounts = inventory.reduce((counts, row) => {
+  const type = row.operation_type || "other";
+
+  counts[type] = (counts[type] || 0) + 1;
+
+  return counts;
+}, {});
+
+  const operationChartData = Object.entries(operationCounts).map(
+    ([type, value]) => ({
+      name: t(type, type),
+      value,
+    })
+  );
 
   const topSellingChartData = (topSellingItems || []).map(
     (item) => ({
@@ -171,6 +171,17 @@ function DashboardPage() {
   const formatMoney = (value) => {
     return Number(value || 0).toLocaleString();
   };
+  const formatFinanceValue = (field) => {
+  if (financeLoadState === "loading") {
+    return t("loading", "Loading...");
+  }
+
+  if (financeLoadState !== "ready" || !financeData) {
+    return "—";
+  }
+
+  return `$${formatMoney(financeData[field])}`;
+};
 const CustomItemTick = ({ x, y, payload }) => {
   return (
     <text
@@ -252,8 +263,7 @@ const CustomItemTick = ({ x, y, payload }) => {
             </span>
 
             <strong className="dashboard-kpi-value">
-              ${formatMoney(financeData.receivables)}
-            </strong>
+{formatFinanceValue("receivables")}            </strong>
 
             <span className="dashboard-kpi-description">
               {t("customer_outstanding_balance")}
@@ -271,8 +281,7 @@ const CustomItemTick = ({ x, y, payload }) => {
             </span>
 
             <strong className="dashboard-kpi-value">
-              ${formatMoney(financeData.payables)}
-            </strong>
+{formatFinanceValue("payables")}            </strong>
 
             <span className="dashboard-kpi-description">
               {t("supplier_outstanding_balance")}

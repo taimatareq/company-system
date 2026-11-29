@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import AlertModal from "../components/common/AlertModal";
 
 function PurchasePaymentsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const selectedFromDebt =
     localStorage.getItem("selectedPurchasePaymentInvoice");
@@ -13,16 +13,24 @@ function PurchasePaymentsPage() {
     localStorage.getItem("purchasePaymentLocked") === "true";
 
   const [invoices, setInvoices] = useState([]);
-
+  const [cashBoxes, setCashBoxes] = useState([]);
+  const [cashBox, setCashBox] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [invoice, setInvoice] = useState(
     isLocked ? selectedFromDebt || "" : ""
   );
 
   const [amount, setAmount] = useState("");
 
-  const [paymentDate, setPaymentDate] = useState(
-    new Date().toISOString().slice(0, 16)
+  const [paymentDate, setPaymentDate] = useState(() => {
+  const now = new Date();
+
+  const localDate = new Date(
+    now.getTime() - now.getTimezoneOffset() * 60000
   );
+
+  return localDate.toISOString().slice(0, 16);
+});
 
   const [notes, setNotes] = useState("");
 
@@ -47,38 +55,29 @@ function PurchasePaymentsPage() {
   };
 
   useEffect(() => {
-    if (!invoice) {
-      setInvoiceTotal(0);
-      setPaidAmount(0);
-      setRemaining(0);
-      return;
-    }
+  if (!invoice) {
+    setInvoiceTotal(0);
+    setPaidAmount(0);
+    setRemaining(0);
+    return;
+  }
 
-    const selectedInvoice = invoices.find(
-      (i) => i.id === Number(invoice)
-    );
+  const selectedInvoice = invoices.find(
+    (i) => Number(i.id) === Number(invoice)
+  );
 
-    if (!selectedInvoice) {
-      return;
-    }
+  if (!selectedInvoice) {
+    setInvoiceTotal(0);
+    setPaidAmount(0);
+    setRemaining(0);
+    return;
+  }
 
-    const total = Number(
-      selectedInvoice.total_amount_usd || 0
-    );
+  setInvoiceTotal(Number(selectedInvoice.net_total ?? 0));
+  setPaidAmount(Number(selectedInvoice.net_paid ?? 0));
+  setRemaining(Number(selectedInvoice.remaining ?? 0));
 
-    const paid = Number(
-      selectedInvoice.total_paid || 0
-    );
-
-    const remainingAmount =
-      Math.round((total - paid) * 100) / 100;
-
-    setInvoiceTotal(total);
-    setPaidAmount(paid);
-    setRemaining(
-      remainingAmount > 0 ? remainingAmount : 0
-    );
-  }, [invoice, invoices]);
+}, [invoice, invoices]);
 
   useEffect(() => {
     apiFetch("/purchase-invoices/")
@@ -90,10 +89,9 @@ function PurchasePaymentsPage() {
 
         const payableInvoices = list.filter(
           (invoice) =>
-            invoice.status !== "paid" &&
-            Number(invoice.remaining || 0) > 0
+            invoice.payment_type === "credit" &&
+            Number(invoice.remaining ?? 0) > 0
         );
-
         if (isLocked && selectedFromDebt) {
           const selectedInvoice = payableInvoices.find(
             (invoice) =>
@@ -119,83 +117,167 @@ function PurchasePaymentsPage() {
         setInvoices([]);
       });
   }, [isLocked, selectedFromDebt]);
+useEffect(() => {
+  let active = true;
 
-  const handleSavePayment = async () => {
-    if (
-      !invoice ||
-      !amount ||
-      Number(amount) <= 0
-    ) {
-      showAlert(
-        t("select_invoice_and_valid_amount")
-      );
-      return;
-    }
+  setCashBoxes([]);
+  setCashBox("");
 
-    const paymentAmount =
-      Math.round(Number(amount) * 100) / 100;
+  const selectedInvoice = invoices.find(
+    (i) => Number(i.id) === Number(invoice)
+  );
 
-    const remainingAmount =
-      Math.round(Number(remaining) * 100) / 100;
+  if (!selectedInvoice?.branch_id) {
+    return;
+  }
 
-    if (paymentAmount > remainingAmount) {
-      showAlert(
-        t("payment_exceeds_remaining", {
-          amount: remainingAmount.toFixed(2),
-        })
-      );
-
-      return;
-    }
-
-    try {
-      const response = await apiFetch(
-        "/purchase-payments/",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            invoice: Number(invoice),
-            payment_date: new Date(
-              paymentDate
-            ).toISOString(),
-            amount: paymentAmount,
-            notes,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const error = await response.json();
-
-        showAlert(
-          error.detail ||
-            error.message ||
-            t("error_saving_payment")
-        );
-
-        return;
+  apiFetch(
+    `/cashboxes/?branch=${selectedInvoice.branch_id}`
+  )
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error("Failed to load cash boxes");
       }
 
-      const paymentData =
-        await response.json();
+      return res.json();
+    })
+    .then((data) => {
+      if (!active) return;
 
-      setSuccessfulPayment(paymentData);
+      const list = Array.isArray(data)
+        ? data
+        : data.results || [];
 
-      showAlert(
-        t("payment_saved_successfully"),
-        t("success")
-      );
-    } catch (error) {
-      console.error(
-        "Error saving purchase payment:",
-        error
+      const availableCashBoxes = list.filter(
+        (box) =>
+          box.box_type === "cash" &&
+          Number(box.branch) ===
+            Number(selectedInvoice.branch_id)
       );
 
-      showAlert(
-        t("error_saving_payment")
-      );
-    }
+      setCashBoxes(availableCashBoxes);
+
+      if (availableCashBoxes.length === 1) {
+        setCashBox(
+          String(availableCashBoxes[0].id)
+        );
+      }
+    })
+    .catch((error) => {
+      console.error("Error loading cash boxes:", error);
+    });
+
+  return () => {
+    active = false;
   };
+}, [invoice, invoices]);
+  const handleSavePayment = async () => {
+  if (isSaving || successfulPayment) {
+    return;
+  }
+
+  if (
+    !invoice ||
+    !amount ||
+    !Number.isFinite(Number(amount)) ||
+    Number(amount) <= 0
+  ) {
+    showAlert(
+      t("select_invoice_and_valid_amount")
+    );
+    return;
+  }
+
+  if (
+    !cashBox ||
+    !cashBoxes.some(
+      (box) => Number(box.id) === Number(cashBox)
+    )
+  ) {
+    showAlert(t("please_select_cash_box"));
+    return;
+  }
+
+  const paymentAmount =
+    Math.round(Number(amount) * 100) / 100;
+
+  const remainingAmount =
+    Math.round(Number(remaining) * 100) / 100;
+
+  if (paymentAmount <= 0) {
+    showAlert(
+      t("select_invoice_and_valid_amount")
+    );
+    return;
+  }
+
+  if (paymentAmount > remainingAmount) {
+    showAlert(
+      t("payment_exceeds_remaining", {
+        amount: remainingAmount.toFixed(2),
+      })
+    );
+    return;
+  }
+
+  setIsSaving(true);
+
+  try {
+    const response = await apiFetch(
+      "/purchase-payments/",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          invoice: Number(invoice),
+          cash_box: Number(cashBox),
+          payment_date: new Date(
+            paymentDate
+          ).toISOString(),
+          amount: paymentAmount,
+          notes,
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+
+      const errorMessage =
+        typeof error === "string"
+          ? error
+          : Object.values(error || {})
+              .flat()
+              .join("\n");
+
+      showAlert(
+        errorMessage ||
+          t("error_saving_payment")
+      );
+
+      return;
+    }
+
+    const paymentData = await response.json();
+
+    setSuccessfulPayment(paymentData);
+
+    showAlert(
+      t("payment_saved_successfully"),
+      t("success")
+    );
+  } catch (error) {
+    console.error(
+      "Error saving purchase payment:",
+      error
+    );
+
+    showAlert(
+      t("error_saving_payment")
+    );
+  } finally {
+    setIsSaving(false);
+  }
+};
 
 const handleAlertClose = async () => {
         setAlertModal({
@@ -217,7 +299,7 @@ const handleAlertClose = async () => {
 
     try {
       const response = await apiFetch(
-        `/purchase-payments/${successfulPayment.id}/receipt/`
+        `/purchase-payments/${successfulPayment.id}/receipt/?lang=${i18n.language.startsWith("ar") ? "ar" : "en"}`
       );
 
       if (!response.ok) {
@@ -378,7 +460,30 @@ const handleAlertClose = async () => {
             </button>
           </div>
         </div>
+<div className="form-group">
+  <label>{t("cash_box")}</label>
 
+  <select
+    value={cashBox}
+    disabled={!invoice || isSaving || !!successfulPayment}
+    onChange={(e) =>
+      setCashBox(e.target.value)
+    }
+  >
+    <option value="">
+      {t("select_cash_box")}
+    </option>
+
+    {cashBoxes.map((box) => (
+      <option
+        key={box.id}
+        value={box.id}
+      >
+        {box.name}
+      </option>
+    ))}
+  </select>
+</div>
         <div className="form-group">
           <label>{t("payment_date")}</label>
 
@@ -406,11 +511,12 @@ const handleAlertClose = async () => {
       </div>
 
       <button
-        className="add-btn"
-        onClick={handleSavePayment}
-      >
-        {t("save_payment")}
-      </button>
+  className="add-btn"
+  onClick={handleSavePayment}
+  disabled={isSaving || !!successfulPayment}
+>
+  {isSaving ? "..." : t("save_payment")}
+</button>
     </>
   )}
 </div>

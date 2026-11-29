@@ -100,12 +100,11 @@ return (
                   SI-
                   {String(invoice.id).padStart(4, "0")}
                 </td>
+<td>${Number(invoice.net_total).toFixed(2)}</td>
 
-                <td>${invoice.total_amount_usd}</td>
+<td>${Number(invoice.net_paid).toFixed(2)}</td>
 
-                <td>${invoice.total_paid}</td>
-
-                <td>${invoice.remaining}</td>
+<td>${Number(invoice.remaining).toFixed(2)}</td>
 
                 <td style={{ textAlign: "center" }}>
                   <button

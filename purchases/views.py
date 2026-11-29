@@ -1,6 +1,6 @@
 from rest_framework import status, viewsets
 from rest_framework.response import Response
-from .services import PurchaseService
+from .services import PurchaseService, get_purchase_invoice_balance
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
 from .models import PurchaseInvoice
@@ -13,6 +13,7 @@ from .serializers import (
     PurchaseInvoiceCreateSerializer,
     PurchasePaymentSerializer,
 )
+from rest_framework.decorators import action
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import render
@@ -46,24 +47,12 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
         data = []
 
         for invoice in invoices:
-            if invoice.payment_type == "cash" and invoice.status == "paid":
-                total_paid = invoice.total_amount_usd
-            else:
-                total_paid = (
-                    invoice.payments.aggregate(
-                        total=Sum("amount")
-                    )["total"]
-                    or 0
-                )
-
-            remaining = max(
-                invoice.total_amount_usd - total_paid,
-                0
-            )
+            balance = get_purchase_invoice_balance(invoice)
 
             data.append({
                 "id": invoice.id,
                 "invoice_number": f"PI-{invoice.id:04d}",
+                "branch_id": invoice.branch_id,
                 "supplier": invoice.supplier.name,
                 "warehouse": invoice.warehouse.name,
                 "invoice_date": invoice.invoice_date,
@@ -71,8 +60,13 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
                 "status": invoice.status,
                 "total_amount_usd": invoice.total_amount_usd,
                 "total_amount_syp": invoice.total_amount_syp,
-                "total_paid": total_paid,
-                "remaining": remaining,
+                "total_paid": balance["total_paid"],
+                "total_returned": balance["total_returned"],
+                "total_refunded": balance["total_refunded"],
+                "net_total": balance["net_total"],
+                "net_paid": balance["net_paid"],
+                "remaining": balance["remaining"],
+                "refundable": balance["refundable"],
             })
 
         return Response(data)
@@ -97,20 +91,7 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
             branch__organization=membership.organization
         )
 
-        if invoice.payment_type == "cash" and invoice.status == "paid":
-            total_paid = invoice.total_amount_usd
-        else:
-            total_paid = (
-                invoice.payments.aggregate(
-                    total=Sum("amount")
-                )["total"]
-                or 0
-            )
-
-        remaining = max(
-            invoice.total_amount_usd - total_paid,
-            0
-        )
+        balance = get_purchase_invoice_balance(invoice)
 
         items = []
 
@@ -131,6 +112,7 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
                 "available_return_quantity": available_quantity,
                 "unit_cost_usd": invoice_item.unit_cost_usd,
                 "unit_cost_syp": invoice_item.unit_cost_syp,
+
                 "total_usd": (
                     invoice_item.quantity *
                     invoice_item.unit_cost_usd
@@ -145,6 +127,7 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
             "id": invoice.id,
             "invoice_number": f"PI-{invoice.id:04d}",
             "branch": invoice.branch.name,
+            "branch_id": invoice.branch_id,
             "warehouse": invoice.warehouse.name,
             "supplier": invoice.supplier.name,
             "invoice_date": invoice.invoice_date,
@@ -153,8 +136,13 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
             "total_amount_usd": invoice.total_amount_usd,
             "total_amount_syp": invoice.total_amount_syp,
             "items": items,
-            "total_paid": total_paid,
-            "remaining": remaining,
+            "total_paid": balance["total_paid"],
+            "total_returned": balance["total_returned"],
+            "total_refunded": balance["total_refunded"],
+            "net_total": balance["net_total"],
+            "net_paid": balance["net_paid"],
+            "remaining": balance["remaining"],
+            "refundable": balance["refundable"],
         })
 
     def create(self, request):
@@ -175,7 +163,80 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
             },
             status=status.HTTP_201_CREATED
         )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="cash-receipt"
+    )
+    def cash_receipt(self, request, pk=None):
 
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        )
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise PermissionDenied(
+                "No active organization."
+            )
+
+        invoice = get_object_or_404(
+            PurchaseInvoice.objects.select_related(
+                "supplier",
+                "branch",
+                "warehouse",
+                "cash_box"
+            ),
+            pk=pk,
+            branch__organization=membership.organization,
+            payment_type="cash",
+            is_applied=True
+        )
+
+        items = []
+
+        for invoice_item in invoice.items.select_related("item"):
+            items.append({
+                "item": invoice_item.item,
+                "quantity": invoice_item.quantity,
+                "unit_cost_usd": invoice_item.unit_cost_usd,
+                "line_total_usd": (
+                    invoice_item.quantity
+                    * invoice_item.unit_cost_usd
+                ),
+            })
+
+        automatic_payments = list(
+            invoice.payments.filter(
+                notes="Automatic cash purchase payment"
+            ).select_related("cash_box")[:2]
+        )
+
+        cash_paid = None
+
+        if len(automatic_payments) == 1:
+            cash_paid = automatic_payments[0].amount
+
+        language = request.GET.get("lang", "ar")
+
+        if language not in ("ar", "en"):
+            language = "ar"
+
+        return render(
+            request,
+            "receipts/cash_purchase_receipt.html",
+            {
+                "language": language,
+                "invoice": invoice,
+                "items": items,
+                "cash_paid": cash_paid,
+            }
+        )
     def update(self, request, pk=None):
         raise ValidationError(
             "Purchase invoices cannot be updated after creation."
@@ -220,6 +281,10 @@ class PurchasePaymentViewSet(viewsets.ModelViewSet):
     queryset = PurchasePayment.objects.all().order_by("-payment_date")
     serializer_class = PurchasePaymentSerializer
 
+    permission_classes = [IsAuthenticated]
+
+    http_method_names = ["get", "post", "head", "options"]
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def purchase_payment_receipt_print(
@@ -246,55 +311,82 @@ def purchase_payment_receipt_print(
             invoice__branch__organization=membership.organization
         )
 
-        invoice =payment.invoice
+        invoice = payment.invoice
 
+        from decimal import Decimal
+        from returns.models import PurchaseReturnRefund
+        from django.db.models import Q
+
+        zero = Decimal("0.00")
+        receipt_time = payment.created_at
+
+        # Payments recorded up to this receipt.
         total_paid = (
-
-            invoice.payments
-
-            .filter(
-                id__lte=
-                payment.id
-            )
-
-            .aggregate(
-                total=
-                Sum("amount")
-            )["total"]
-
-            or 0
-
+            invoice.payments.filter(
+                id__lte=payment.id
+            ).aggregate(
+                total=Sum("amount")
+            )["total"] or zero
         )
 
-        remaining = (
-
-            invoice.total_amount_usd
-            - total_paid
-
+        # Returns confirmed before this payment was recorded.
+        total_returned = (
+            invoice.returns.filter(
+                status="confirmed"
+            ).filter(
+                Q(confirmed_at__lte=receipt_time) |
+                Q(
+                    confirmed_at__isnull=True,
+                    return_date__lte=receipt_time
+                )
+            ).aggregate(
+                total=Sum("total_amount_usd")
+            )["total"] or zero
         )
+
+        # Refunds recorded before this payment.
+        total_refunded = (
+            PurchaseReturnRefund.objects.filter(
+                purchase_return__invoice=invoice,
+                purchase_return__status="confirmed",
+                created_at__lte=receipt_time
+            ).aggregate(
+                total=Sum("amount")
+            )["total"] or zero
+        )
+
+        net_total = (
+            invoice.total_amount_usd - total_returned
+        )
+
+        net_paid = total_paid - total_refunded
+
+        previous_paid = net_paid - payment.amount
+
+        remaining = max(
+            zero,
+            net_total - net_paid
+        )
+        language = request.GET.get("lang", "ar")
+
+        if language not in ("ar", "en"):
+            language = "ar"
 
         return render(
-
             request,
-
             "receipts/purchase_payment_receipt.html",
-
             {
-
-                "payment":
-                payment,
-
-                "invoice":
-                invoice,
-
-                "remaining":
-                remaining,
-
-                "total_paid":
-                total_paid,
-
+                "language": language,
+                "payment": payment,
+                "invoice": invoice,
+                "total_returned": total_returned,
+                "total_refunded": total_refunded,
+                "net_total": net_total,
+                "previous_paid": previous_paid,
+                "total_paid": total_paid,
+                "net_paid": net_paid,
+                "remaining": remaining,
             }
-
         )
 @api_view(["GET"])
 def receivables_payables(request):
@@ -362,29 +454,51 @@ from django.utils.dateparse import parse_date
 
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def purchase_average_price_report(request):
+    from decimal import Decimal
+    from returns.models import PurchaseReturnItem
+    from django.db.models import OuterRef, Subquery, Value, Q
+    from django.db.models.functions import Coalesce
+
+    membership = getattr(
+        request.user,
+        "organization_membership",
+        None
+    )
+
+    if (
+        membership is None
+        or not membership.is_active
+        or not membership.organization.is_active
+    ):
+        raise PermissionDenied("No active organization.")
+
     item_id = request.GET.get("item")
     supplier_id = request.GET.get("supplier")
     date_from = request.GET.get("date_from")
     date_to = request.GET.get("date_to")
 
+    parsed_from = None
+    parsed_to = None
+
     queryset = (
         PurchaseInvoiceItem.objects
-        .select_related("item", "invoice", "invoice__supplier")
-        .filter(invoice__is_applied=True)
+        .select_related("item", "invoice")
+        .filter(
+            invoice__is_applied=True,
+            invoice__branch__organization=membership.organization
+        )
     )
 
-    # فلترة حسب المادة
     if item_id:
         queryset = queryset.filter(item_id=item_id)
 
-    # فلترة حسب المورد
     if supplier_id:
         queryset = queryset.filter(
             invoice__supplier_id=supplier_id
         )
 
-    # فلترة من تاريخ
     if date_from:
         parsed_from = parse_date(date_from)
 
@@ -398,7 +512,6 @@ def purchase_average_price_report(request):
             invoice__invoice_date__date__gte=parsed_from
         )
 
-    # فلترة إلى تاريخ
     if date_to:
         parsed_to = parse_date(date_to)
 
@@ -412,60 +525,98 @@ def purchase_average_price_report(request):
             invoice__invoice_date__date__lte=parsed_to
         )
 
+    if parsed_from and parsed_to and parsed_from > parsed_to:
+        return Response(
+            {"detail": "Invalid date range"},
+            status=400
+        )
+
+    returned_items = PurchaseReturnItem.objects.filter(
+        invoice_item_id=OuterRef("pk"),
+        purchase_return__status="confirmed"
+    )
+
+    if parsed_to:
+        returned_items = returned_items.filter(
+            purchase_return__return_date__date__lte=parsed_to
+        )
+
+    returned_items = (
+        returned_items
+        .order_by()
+        .values("invoice_item_id")
+        .annotate(total=Sum("quantity"))
+        .values("total")[:1]
+    )
+
+    quantity_field = DecimalField(
+        max_digits=18,
+        decimal_places=2
+    )
+
+    money_field = DecimalField(
+        max_digits=28,
+        decimal_places=4
+    )
+
     queryset = queryset.annotate(
-        total_line_usd=ExpressionWrapper(
-            F("quantity") * F("unit_cost_usd"),
-            output_field=DecimalField(
-                max_digits=28,
-                decimal_places=4
-            )
+        returned_quantity=Coalesce(
+            Subquery(
+                returned_items,
+                output_field=quantity_field
+            ),
+            Value(Decimal("0.00")),
+            output_field=quantity_field
+        )
+    ).annotate(
+        net_quantity=ExpressionWrapper(
+            F("quantity") - F("returned_quantity"),
+            output_field=quantity_field
+        )
+    ).annotate(
+        net_line_usd=ExpressionWrapper(
+            F("net_quantity") * F("unit_cost_usd"),
+            output_field=money_field
         ),
-        total_line_syp=ExpressionWrapper(
-            F("quantity") * F("unit_cost_syp"),
-            output_field=DecimalField(
-                max_digits=28,
-                decimal_places=4
-            )
-        ),
+        net_line_syp=ExpressionWrapper(
+            F("net_quantity") * F("unit_cost_syp"),
+            output_field=money_field
+        )
     )
 
     rows = (
         queryset
-        .values(
-            "item_id",
-            "item__name"
-        )
+        .values("item_id", "item__name")
         .annotate(
             total_quantity=Sum("quantity"),
+            returned_total=Sum("returned_quantity"),
+            net_total_quantity=Sum("net_quantity"),
 
-            total_purchase_usd=Sum(
-                "total_line_usd"
-            ),
-
-            total_purchase_syp=Sum(
-                "total_line_syp"
-            ),
+            total_purchase_usd=Sum("net_line_usd"),
+            total_purchase_syp=Sum("net_line_syp"),
 
             min_price_usd=Min(
-                "unit_cost_usd"
+                "unit_cost_usd",
+                filter=Q(net_quantity__gt=0)
             ),
-
             max_price_usd=Max(
-                "unit_cost_usd"
+                "unit_cost_usd",
+                filter=Q(net_quantity__gt=0)
             ),
-
             min_price_syp=Min(
-                "unit_cost_syp"
+                "unit_cost_syp",
+                filter=Q(net_quantity__gt=0)
             ),
-
             max_price_syp=Max(
-                "unit_cost_syp"
+                "unit_cost_syp",
+                filter=Q(net_quantity__gt=0)
             ),
 
             invoice_count=Count(
                 "invoice_id",
-                distinct=True
-            ),
+                distinct=True,
+                filter=Q(net_quantity__gt=0)
+            )
         )
         .order_by("item__name")
     )
@@ -473,38 +624,32 @@ def purchase_average_price_report(request):
     result = []
 
     for row in rows:
-        quantity = row["total_quantity"] or 0
-        total_usd = row["total_purchase_usd"] or 0
-        total_syp = row["total_purchase_syp"] or 0
+        quantity = row["net_total_quantity"] or Decimal("0")
+        total_usd = row["total_purchase_usd"] or Decimal("0")
+        total_syp = row["total_purchase_syp"] or Decimal("0")
 
         result.append({
             "item_id": row["item_id"],
             "item_name": row["item__name"],
 
-            "total_quantity": quantity,
+            "total_quantity": row["total_quantity"],
+            "returned_quantity": row["returned_total"],
+            "net_quantity": quantity,
 
             "average_price_usd":
                 total_usd / quantity
-                if quantity else 0,
+                if quantity > 0 else None,
 
             "average_price_syp":
                 total_syp / quantity
-                if quantity else 0,
+                if quantity > 0 else None,
 
-            "min_price_usd":
-                row["min_price_usd"] or 0,
+            "min_price_usd": row["min_price_usd"],
+            "max_price_usd": row["max_price_usd"],
+            "min_price_syp": row["min_price_syp"],
+            "max_price_syp": row["max_price_syp"],
 
-            "max_price_usd":
-                row["max_price_usd"] or 0,
-
-            "min_price_syp":
-                row["min_price_syp"] or 0,
-
-            "max_price_syp":
-                row["max_price_syp"] or 0,
-
-            "invoice_count":
-                row["invoice_count"],
+            "invoice_count": row["invoice_count"]
         })
 
     return Response(result)

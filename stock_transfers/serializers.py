@@ -3,12 +3,25 @@ from .models import StockTransfer, StockTransferItem
 
 
 class StockTransferItemInputSerializer(serializers.Serializer):
-    item = serializers.IntegerField()
+    item = serializers.IntegerField(min_value=1)
 
     quantity = serializers.DecimalField(
         max_digits=10,
         decimal_places=2
     )
+
+    def validate_quantity(self, value):
+        if value <= 0:
+            raise serializers.ValidationError(
+                "Quantity must be greater than zero."
+            )
+
+        if value != value.to_integral_value():
+            raise serializers.ValidationError(
+                "Quantity must be a whole number."
+            )
+
+        return value
 
 
 class StockTransferCreateSerializer(serializers.Serializer):
@@ -19,7 +32,8 @@ class StockTransferCreateSerializer(serializers.Serializer):
     notes = serializers.CharField(
         required=False,
         allow_blank=True,
-        allow_null=True
+        allow_null=True,
+        max_length=255
     )
 
     items = StockTransferItemInputSerializer(

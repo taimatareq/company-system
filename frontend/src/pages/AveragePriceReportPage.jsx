@@ -327,12 +327,8 @@ function AveragePriceReportPage({ setPage }) {
       <th>{t("item")}</th>
       <th>{t("total_quantity")}</th>
 
-      {reportType === "sale" && (
-        <>
-          <th>{t("returned_quantity")}</th>
-          <th>{t("net_quantity")}</th>
-        </>
-      )}
+      <th>{t("returned_quantity")}</th>
+<th>{t("net_quantity")}</th>
 
       <th>{t("average_price_usd")}</th>
       <th>{t("average_price_syp")}</th>
@@ -346,8 +342,7 @@ function AveragePriceReportPage({ setPage }) {
     {results.length === 0 ? (
       <tr>
         <td
-          colSpan={reportType === "sale" ? 9 : 7}
-          style={{
+colSpan={9}          style={{
             textAlign: "center",
             padding: "32px",
             color: "#6B7280",
@@ -365,18 +360,13 @@ function AveragePriceReportPage({ setPage }) {
             {formatNumber(row.total_quantity)}
           </td>
 
-          {reportType === "sale" && (
-            <>
-              <td>
-                {formatNumber(row.returned_quantity)}
-              </td>
+          <td>
+  {formatNumber(row.returned_quantity)}
+</td>
 
-              <td style={{ fontWeight: 600 }}>
-                {formatNumber(row.net_quantity)}
-              </td>
-            </>
-          )}
-
+<td style={{ fontWeight: 600 }}>
+  {formatNumber(row.net_quantity)}
+</td>
           <td>
             {row.average_price_usd == null
               ? "—"

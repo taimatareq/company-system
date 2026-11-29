@@ -47,7 +47,10 @@ class StockTransferService:
                 raise ValidationError(
                     "Quantity must be greater than zero."
                 )
-
+            if quantity != quantity.to_integral_value():
+                raise ValidationError(
+                    "Quantity must be a whole number."
+                )
             prepared_items.append(
                 (item, quantity)
             )
@@ -115,6 +118,10 @@ class StockTransferService:
     @staticmethod
     @transaction.atomic
     def update_transfer(transfer, validated_data):
+        transfer = StockTransfer.objects.select_for_update().get(
+            id=transfer.id
+        )
+
         if transfer.status != "draft":
             raise ValidationError(
                 "Only draft transfers can be edited."
@@ -187,6 +194,10 @@ class StockTransferService:
     @staticmethod
     @transaction.atomic
     def delete_transfer(transfer):
+        transfer = StockTransfer.objects.select_for_update().get(
+            id=transfer.id
+        )
+
         if transfer.status != "draft":
             raise ValidationError(
                 "Only draft transfers can be deleted."
@@ -244,7 +255,10 @@ class StockTransferService:
                 raise ValidationError(
                     "Quantity must be greater than zero."
                 )
-
+            if quantity != quantity.to_integral_value():
+                raise ValidationError(
+                    "Quantity must be a whole number."
+                )
             source_quantity = get_latest_quantity(
                 transfer.from_warehouse_id,
                 item.id

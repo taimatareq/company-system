@@ -209,6 +209,59 @@ if (description.startsWith("Sales return refund #")) {
       : `Sales return refund ${returnNumber} - Invoice ${invoiceNumber}`;
   }
 }
+// Purchase return cash refund
+if (description.startsWith("Purchase return refund #")) {
+  const match = description.match(
+    /^Purchase return refund #(\d+) for invoice #(\d+)$/
+  );
+
+  if (match) {
+    const [, returnId, invoiceId] = match;
+
+    const returnNumber =
+      `PR-${returnId.padStart(4, "0")}`;
+
+    const invoiceNumber =
+      `PI-${invoiceId.padStart(4, "0")}`;
+
+    return i18n.resolvedLanguage?.startsWith("ar")
+      ? `استرداد من المورد ${returnNumber} - الفاتورة ${invoiceNumber}`
+      : `Supplier refund ${returnNumber} - Invoice ${invoiceNumber}`;
+  }
+}
+const cashPurchaseMatch = description.match(
+  /^Cash purchase - Invoice PI-(\d+)$/
+);
+
+if (cashPurchaseMatch) {
+  const invoiceNumber = `PI-${String(
+    cashPurchaseMatch[1]
+  ).padStart(4, "0")}`;
+
+  return i18n.language.startsWith("ar")
+    ? `شراء نقدي - الفاتورة ${invoiceNumber}`
+    : `Cash purchase - Invoice ${invoiceNumber}`;
+}
+// Purchase payment format
+if (description.startsWith("purchase_payment:")) {
+  const match = description.match(
+    /^purchase_payment:(\d+):(\d+)$/
+  );
+
+  if (match) {
+    const [, paymentId, invoiceId] = match;
+
+    const paymentNumber =
+      `PR-${paymentId.padStart(4, "0")}`;
+
+    const invoiceNumber =
+      `PI-${invoiceId.padStart(4, "0")}`;
+
+    return i18n.resolvedLanguage?.startsWith("ar")
+      ? `دفعة مورد ${paymentNumber} - الفاتورة ${invoiceNumber}`
+      : `Supplier payment ${paymentNumber} - Invoice ${invoiceNumber}`;
+  }
+}
   // New customer payment format
   if (description.startsWith("sales_payment:")) {
     const [, , invoiceId] = description.split(":");
@@ -351,6 +404,165 @@ if (description.startsWith("Sales return refund #")) {
     console.error("Refund receipt error:", error);
     printWindow.close();
     alert("تعذر فتح إيصال الاسترداد النقدي.");
+  }
+
+  return;
+}
+// Purchase return refund -> printable receipt
+if (description.startsWith("Purchase return refund #")) {
+  const match = description.match(
+    /^Purchase return refund #(\d+) for invoice #(\d+)$/
+  );
+
+  if (!match) return;
+
+  const returnId = match[1];
+
+  const lang = i18n.resolvedLanguage?.startsWith("ar")
+    ? "ar"
+    : "en";
+
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    alert(
+      lang === "ar"
+        ? "يرجى السماح بفتح النوافذ المنبثقة"
+        : "Please allow pop-up windows."
+    );
+    return;
+  }
+
+  try {
+    const response = await apiFetch(
+      `/purchase-returns/${returnId}/refund-receipt/?lang=${lang}`
+    );
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const html = await response.text();
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+
+  } catch (error) {
+    console.error("Purchase refund receipt error:", error);
+
+    printWindow.close();
+
+    alert(
+      lang === "ar"
+        ? "تعذر فتح إيصال الاسترداد من المورد."
+        : "Unable to open supplier refund receipt."
+    );
+  }
+
+  return;
+}
+// Cash purchase -> receipt
+const cashPurchaseMatch = description.match(
+  /^Cash purchase - Invoice PI-(\d+)$/
+);
+
+if (cashPurchaseMatch) {
+  const invoiceId = Number(cashPurchaseMatch[1]);
+
+  const lang = (
+    i18n.resolvedLanguage || i18n.language
+  ).startsWith("ar") ? "ar" : "en";
+
+  const receiptWindow = window.open("", "_blank");
+
+  if (!receiptWindow) {
+    alert(
+      lang === "ar"
+        ? "يرجى السماح بالنوافذ المنبثقة."
+        : "Please allow pop-up windows."
+    );
+    return;
+  }
+
+  try {
+    const response = await apiFetch(
+      `/purchase-invoices/${invoiceId}/cash-receipt/?lang=${lang}`
+    );
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const html = await response.text();
+
+    receiptWindow.document.open();
+    receiptWindow.document.write(html);
+    receiptWindow.document.close();
+
+  } catch (error) {
+    console.error(error);
+    receiptWindow.close();
+
+    alert(
+      lang === "ar"
+        ? "تعذر فتح إيصال الشراء النقدي."
+        : "Unable to open cash purchase receipt."
+    );
+  }
+
+  return;
+}
+// Supplier payment -> receipt
+if (description.startsWith("purchase_payment:")) {
+  const match = description.match(
+    /^purchase_payment:(\d+):(\d+)$/
+  );
+
+  if (!match) return;
+
+  const paymentId = match[1];
+
+  const lang = i18n.resolvedLanguage?.startsWith("ar")
+    ? "ar"
+    : "en";
+
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    alert(
+      lang === "ar"
+        ? "يرجى السماح بفتح النوافذ المنبثقة"
+        : "Please allow pop-up windows."
+    );
+    return;
+  }
+
+  try {
+    const response = await apiFetch(
+      `/purchase-payments/${paymentId}/receipt/?lang=${lang}`
+    );
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const html = await response.text();
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+
+  } catch (error) {
+    console.error("Purchase payment receipt error:", error);
+
+    printWindow.close();
+
+    alert(
+      lang === "ar"
+        ? "تعذر فتح إيصال دفعة المورد."
+        : "Unable to open supplier payment receipt."
+    );
   }
 
   return;
@@ -639,10 +851,13 @@ if (description.startsWith("Sales return refund #")) {
     const description = transaction.description;
 
     if (
+      description?.startsWith("purchase_payment:") ||
       description?.startsWith("sales_payment:") ||
       description?.startsWith("cash_sale:") ||
       description?.startsWith("Cash sale - Invoice ") ||
+      description?.startsWith("Cash purchase - Invoice") ||
       description?.startsWith("Sales return refund #") ||
+      description?.startsWith("Purchase return refund #") ||
       description?.startsWith("expense:") ||
       description?.startsWith("Expense #")
     ) {
@@ -650,10 +865,13 @@ if (description.startsWith("Sales return refund #")) {
     }
   }}
   style={
+    transaction.description?.startsWith("purchase_payment:") ||
     transaction.description?.startsWith("sales_payment:") ||
     transaction.description?.startsWith("cash_sale:") ||
     transaction.description?.startsWith("Cash sale - Invoice ") ||
+    transaction.description?.startsWith("Cash purchase - Invoice") ||
     transaction.description?.startsWith("Sales return refund #") ||
+    transaction.description?.startsWith("Purchase return refund #") ||
     transaction.description?.startsWith("expense:") ||
     transaction.description?.startsWith("Expense #")
       ? {

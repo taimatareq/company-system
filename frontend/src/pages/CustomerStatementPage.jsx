@@ -41,10 +41,12 @@ function CustomerStatementPage() {
         );
 
         setInvoices(
+        (
           Array.isArray(invoicesData)
             ? invoicesData
             : invoicesData.results || []
-        );
+        ).filter((invoice) => invoice.is_applied === true)
+      );
 
         setPayments(
           Array.isArray(paymentsData)

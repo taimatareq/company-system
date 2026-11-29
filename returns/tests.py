@@ -1,4 +1,3 @@
-
 from decimal import Decimal
 from unittest.mock import Mock, patch
 
@@ -14,9 +13,19 @@ from suppliers.models import Supplier
 from items.models import Item
 from inventory.models import Inventory
 from inventory.services import get_latest_quantity
+from cashboxes.models import CashBox, CashBoxTransaction
 
-from sales.models import SalesInvoice, SalesInvoiceItem
-from purchases.models import PurchaseInvoice, PurchaseInvoiceItem
+from sales.models import (
+    SalesInvoice,
+    SalesInvoiceItem,
+    SalesPayment,
+)
+
+from purchases.models import (
+    PurchaseInvoice,
+    PurchaseInvoiceItem,
+    PurchasePayment,
+)
 
 from .models import (
     SalesReturn,
@@ -24,6 +33,7 @@ from .models import (
     PurchaseReturn,
     PurchaseReturnItem,
 )
+
 from .services import (
     validate_return_quantity,
     validate_return_invoice_item,
@@ -42,6 +52,7 @@ class ReturnValidationTests(SimpleTestCase):
                 quantity=Decimal("0"),
                 return_type="sales",
             )
+
         mock_available.assert_not_called()
 
     @patch("returns.services.get_available_return_quantity")
@@ -52,6 +63,7 @@ class ReturnValidationTests(SimpleTestCase):
                 quantity=Decimal("-2"),
                 return_type="sales",
             )
+
         mock_available.assert_not_called()
 
     @patch("returns.services.get_available_return_quantity")
@@ -83,6 +95,7 @@ class ReturnInvoiceValidationTests(SimpleTestCase):
     def test_sales_item_from_wrong_invoice_is_rejected(self):
         invoice = Mock(spec=SalesInvoice)
         invoice.id = 10
+
         invoice_item = Mock(spec=SalesInvoiceItem)
         invoice_item.invoice_id = 15
 
@@ -94,6 +107,7 @@ class ReturnInvoiceValidationTests(SimpleTestCase):
     def test_sales_item_from_correct_invoice_is_accepted(self):
         invoice = Mock(spec=SalesInvoice)
         invoice.id = 10
+
         invoice_item = Mock(spec=SalesInvoiceItem)
         invoice_item.invoice_id = 10
 
@@ -106,6 +120,7 @@ class ReturnInvoiceValidationTests(SimpleTestCase):
     def test_purchase_item_from_wrong_invoice_is_rejected(self):
         invoice = Mock(spec=PurchaseInvoice)
         invoice.id = 20
+
         invoice_item = Mock(spec=PurchaseInvoiceItem)
         invoice_item.invoice_id = 25
 
@@ -117,6 +132,7 @@ class ReturnInvoiceValidationTests(SimpleTestCase):
     def test_purchase_item_from_correct_invoice_is_accepted(self):
         invoice = Mock(spec=PurchaseInvoice)
         invoice.id = 20
+
         invoice_item = Mock(spec=PurchaseInvoiceItem)
         invoice_item.invoice_id = 20
 
@@ -174,6 +190,12 @@ class ReturnInventoryTests(TestCase):
             organization=self.organization,
         )
 
+        self.cash_box = CashBox.objects.create(
+            branch=self.branch,
+            name="Test Cash Box",
+            box_type="cash",
+        )
+
         self.warehouse = Warehouse.objects.create(
             name="Test Warehouse",
             organization=self.organization,
@@ -182,11 +204,13 @@ class ReturnInventoryTests(TestCase):
         )
 
         self.customer = Customer.objects.create(
-            name="Test Customer"
+            name="Test Customer",
+            organization=self.organization,
         )
 
         self.supplier = Supplier.objects.create(
-            name="Test Supplier"
+            name="Test Supplier",
+            organization=self.organization,
         )
 
         self.item = Item.objects.create(
@@ -198,12 +222,25 @@ class ReturnInventoryTests(TestCase):
             wholesale_price=Decimal("10.00"),
         )
 
+        # Opening cash balance for test operations
+        CashBoxTransaction.objects.create(
+            cash_box=self.cash_box,
+            transaction_type="in",
+            amount=Decimal("1000.00"),
+            description="Test opening balance",
+        )
+
+        # Cash sales invoice
         self.sales_invoice = SalesInvoice.objects.create(
             branch=self.branch,
             warehouse=self.warehouse,
             customer=self.customer,
             invoice_date=timezone.now(),
             payment_type="cash",
+            cash_box=self.cash_box,
+            total_amount_usd=Decimal("100.00"),
+            total_amount_syp=Decimal("1000000.00"),
+            status="paid",
             is_applied=True,
         )
 
@@ -215,12 +252,35 @@ class ReturnInventoryTests(TestCase):
             unit_price_syp=Decimal("200000.00"),
         )
 
+        self.sales_payment = SalesPayment.objects.create(
+            invoice=self.sales_invoice,
+            cash_box=self.cash_box,
+            payment_date=timezone.now(),
+            amount=Decimal("100.00"),
+            notes="Automatic cash sale payment",
+        )
+
+        CashBoxTransaction.objects.create(
+            cash_box=self.cash_box,
+            transaction_type="in",
+            amount=Decimal("100.00"),
+            description=(
+                f"Cash sale - Invoice SI-"
+                f"{self.sales_invoice.id:04d}"
+            ),
+        )
+
+        # Cash purchase invoice
         self.purchase_invoice = PurchaseInvoice.objects.create(
             branch=self.branch,
             warehouse=self.warehouse,
             supplier=self.supplier,
             invoice_date=timezone.now(),
             payment_type="cash",
+            cash_box=self.cash_box,
+            total_amount_usd=Decimal("80.00"),
+            total_amount_syp=Decimal("800000.00"),
+            status="paid",
             is_applied=True,
         )
 
@@ -232,6 +292,25 @@ class ReturnInventoryTests(TestCase):
             unit_cost_syp=Decimal("100000.00"),
         )
 
+        self.purchase_payment = PurchasePayment.objects.create(
+            invoice=self.purchase_invoice,
+            cash_box=self.cash_box,
+            payment_date=timezone.now(),
+            amount=Decimal("80.00"),
+            notes="Automatic cash purchase payment",
+        )
+
+        CashBoxTransaction.objects.create(
+            cash_box=self.cash_box,
+            transaction_type="out",
+            amount=Decimal("80.00"),
+            description=(
+                f"Cash purchase - Invoice PI-"
+                f"{self.purchase_invoice.id:04d}"
+            ),
+        )
+
+        # Initial inventory balance
         Inventory.objects.create(
             warehouse=self.warehouse,
             item=self.item,
@@ -244,6 +323,7 @@ class ReturnInventoryTests(TestCase):
             invoice=self.sales_invoice,
             status="draft",
         )
+
         SalesReturnItem.objects.create(
             sales_return=sales_return,
             invoice_item=self.sales_invoice_item,
@@ -251,6 +331,7 @@ class ReturnInventoryTests(TestCase):
             unit_price_usd=Decimal("20.00"),
             unit_price_syp=Decimal("200000.00"),
         )
+
         return sales_return
 
     def create_purchase_return(self, quantity):
@@ -258,6 +339,7 @@ class ReturnInventoryTests(TestCase):
             invoice=self.purchase_invoice,
             status="draft",
         )
+
         PurchaseReturnItem.objects.create(
             purchase_return=purchase_return,
             invoice_item=self.purchase_invoice_item,
@@ -265,6 +347,7 @@ class ReturnInventoryTests(TestCase):
             unit_cost_usd=Decimal("10.00"),
             unit_cost_syp=Decimal("100000.00"),
         )
+
         return purchase_return
 
     def test_sales_return_increases_stock(self):
@@ -272,7 +355,10 @@ class ReturnInventoryTests(TestCase):
             Decimal("3.00")
         )
 
-        confirm_sales_return(sales_return.id)
+        confirm_sales_return(
+            sales_return.id,
+            cash_box_id=self.cash_box.id,
+        )
 
         self.assertEqual(
             get_latest_quantity(self.warehouse.id, self.item.id),
@@ -287,7 +373,10 @@ class ReturnInventoryTests(TestCase):
             Decimal("4.00")
         )
 
-        confirm_purchase_return(purchase_return.id)
+        confirm_purchase_return(
+            purchase_return.id,
+            cash_box_id=self.cash_box.id,
+        )
 
         self.assertEqual(
             get_latest_quantity(self.warehouse.id, self.item.id),
@@ -310,7 +399,10 @@ class ReturnInventoryTests(TestCase):
         )
 
         with self.assertRaises(ValidationError):
-            confirm_purchase_return(purchase_return.id)
+            confirm_purchase_return(
+                purchase_return.id,
+                cash_box_id=self.cash_box.id,
+            )
 
         self.assertEqual(
             get_latest_quantity(self.warehouse.id, self.item.id),
@@ -325,10 +417,16 @@ class ReturnInventoryTests(TestCase):
             Decimal("2.00")
         )
 
-        confirm_sales_return(sales_return.id)
+        confirm_sales_return(
+            sales_return.id,
+            cash_box_id=self.cash_box.id,
+        )
 
         with self.assertRaises(ValidationError):
-            confirm_sales_return(sales_return.id)
+            confirm_sales_return(
+                sales_return.id,
+                cash_box_id=self.cash_box.id,
+            )
 
         self.assertEqual(
             get_latest_quantity(self.warehouse.id, self.item.id),
@@ -343,9 +441,10 @@ class ReturnInventoryTests(TestCase):
             Decimal("10.00"),
         )
 
-
     def test_duplicate_sales_return_lines_exceed_invoice_quantity(self):
-        sales_return = self.create_sales_return(Decimal("3.00"))
+        sales_return = self.create_sales_return(
+            Decimal("3.00")
+        )
 
         SalesReturnItem.objects.create(
             sales_return=sales_return,
@@ -356,7 +455,10 @@ class ReturnInventoryTests(TestCase):
         )
 
         with self.assertRaises(ValidationError):
-            confirm_sales_return(sales_return.id)
+            confirm_sales_return(
+                sales_return.id,
+                cash_box_id=self.cash_box.id,
+            )
 
         self.assertEqual(
             get_latest_quantity(self.warehouse.id, self.item.id),
@@ -367,7 +469,9 @@ class ReturnInventoryTests(TestCase):
         self.assertEqual(sales_return.status, "draft")
 
     def test_duplicate_purchase_return_lines_exceed_invoice_quantity(self):
-        purchase_return = self.create_purchase_return(Decimal("5.00"))
+        purchase_return = self.create_purchase_return(
+            Decimal("5.00")
+        )
 
         PurchaseReturnItem.objects.create(
             purchase_return=purchase_return,
@@ -378,7 +482,10 @@ class ReturnInventoryTests(TestCase):
         )
 
         with self.assertRaises(ValidationError):
-            confirm_purchase_return(purchase_return.id)
+            confirm_purchase_return(
+                purchase_return.id,
+                cash_box_id=self.cash_box.id,
+            )
 
         self.assertEqual(
             get_latest_quantity(self.warehouse.id, self.item.id),
@@ -387,9 +494,6 @@ class ReturnInventoryTests(TestCase):
 
         purchase_return.refresh_from_db()
         self.assertEqual(purchase_return.status, "draft")
-
-
-
 
 
 class ReturnAPITests(TestCase):
@@ -407,7 +511,10 @@ class ReturnAPITests(TestCase):
         )
 
         OrganizationMembership.objects.create(
-            organization=getattr(self, "organization", None) or Organization.objects.create(name="Returns API Test Organization"),
+            organization=getattr(self, "organization", None)
+            or Organization.objects.create(
+                name="Returns API Test Organization"
+            ),
             user=self.user,
             role="company_admin",
         )
@@ -430,6 +537,7 @@ class ReturnAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+
     def test_create_sales_return_requires_invoice(self):
         response = self.client.post(
             "/api/sales-returns/",
@@ -442,12 +550,11 @@ class ReturnAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
         self.assertEqual(
             SalesReturn.objects.count(),
             0,
         )
-
-
 
 
 class SalesReturnAPIWorkflowTests(ReturnInventoryTests):
@@ -467,7 +574,10 @@ class SalesReturnAPIWorkflowTests(ReturnInventoryTests):
         )
 
         OrganizationMembership.objects.create(
-            organization=getattr(self, "organization", None) or Organization.objects.create(name="Returns API Test Organization"),
+            organization=getattr(self, "organization", None)
+            or Organization.objects.create(
+                name="Returns API Test Organization"
+            ),
             user=self.user,
             role="company_admin",
         )
@@ -515,6 +625,9 @@ class SalesReturnAPIWorkflowTests(ReturnInventoryTests):
 
         response = self.client.post(
             f"/api/sales-returns/{sales_return.id}/confirm/",
+            {
+                "cash_box_id": self.cash_box.id,
+            },
             format="json",
             HTTP_HOST="localhost",
         )
@@ -538,7 +651,10 @@ class SalesReturnAPIWorkflowTests(ReturnInventoryTests):
             Decimal("2.00")
         )
 
-        confirm_sales_return(sales_return.id)
+        confirm_sales_return(
+            sales_return.id,
+            cash_box_id=self.cash_box.id,
+        )
 
         response = self.client.patch(
             f"/api/sales-returns/{sales_return.id}/",
@@ -552,7 +668,6 @@ class SalesReturnAPIWorkflowTests(ReturnInventoryTests):
             400,
             response.data,
         )
-
 
 
 class PurchaseReturnAPIWorkflowTests(ReturnInventoryTests):
@@ -572,7 +687,10 @@ class PurchaseReturnAPIWorkflowTests(ReturnInventoryTests):
         )
 
         OrganizationMembership.objects.create(
-            organization=getattr(self, "organization", None) or Organization.objects.create(name="Returns API Test Organization"),
+            organization=getattr(self, "organization", None)
+            or Organization.objects.create(
+                name="Returns API Test Organization"
+            ),
             user=self.user,
             role="company_admin",
         )
@@ -620,6 +738,9 @@ class PurchaseReturnAPIWorkflowTests(ReturnInventoryTests):
 
         response = self.client.post(
             f"/api/purchase-returns/{purchase_return.id}/confirm/",
+            {
+                "cash_box_id": self.cash_box.id,
+            },
             format="json",
             HTTP_HOST="localhost",
         )
@@ -643,7 +764,10 @@ class PurchaseReturnAPIWorkflowTests(ReturnInventoryTests):
             Decimal("2.00")
         )
 
-        confirm_purchase_return(purchase_return.id)
+        confirm_purchase_return(
+            purchase_return.id,
+            cash_box_id=self.cash_box.id,
+        )
 
         response = self.client.patch(
             f"/api/purchase-returns/{purchase_return.id}/",

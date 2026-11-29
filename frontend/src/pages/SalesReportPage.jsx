@@ -59,7 +59,29 @@ setInvoices(invoicesList);
   }, []);
 
   const localDate = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+  const getNetTotal = (invoice) =>
+  Number(invoice.net_total);
 
+  const getNetPaid = (invoice) =>
+    Number(invoice.net_paid);
+
+  const getRemaining = (invoice) =>
+    Number(invoice.remaining);
+
+  const getNetSYP = (invoice) => {
+    const grossUSD = Number(invoice.total_amount_usd);
+    const grossSYP = Number(invoice.total_amount_syp);
+
+    if (grossUSD === 0) return 0;
+
+    return getNetTotal(invoice) * (grossSYP / grossUSD);
+  };
+  const getStatus = (invoice) => {
+  if (getRemaining(invoice) <= 0) return "paid";
+  if (getNetPaid(invoice) > 0) return "partial";
+
+  return "unpaid";
+};
   const filteredInvoices = invoices.filter((invoice) => {
     const invoiceDay = localDate(new Date(invoice.invoice_date));
 
@@ -82,53 +104,36 @@ setInvoices(invoicesList);
     if (customer && String(invoice.customer) !== String(customer)) {
       return false;
     }
+  if (salesRep && String(invoice.sales_rep) !== String(salesRep)) {
+    return false;
+  }
 
-    if (salesRep && String(invoice.sales_rep) !== String(salesRep)) {
-      return false;
-    }
+  const realStatus = getStatus(invoice);
 
-    const paid = Number(invoice.total_paid || 0);
-    const remaining = Number(invoice.remaining || 0);
-
-    const realStatus =
-      remaining <= 0
-        ? "paid"
-        : paid > 0
-        ? "partial"
-        : "unpaid";
-
-    if (status && realStatus !== status) {
-      return false;
-    }
+  if (status && realStatus !== status) {
+    return false;
+  }
 
     return true;
   });
 
   const totalUSD = filteredInvoices.reduce(
-    (sum, invoice) =>
-      sum + Number(invoice.total_amount_usd || 0),
-    0
-  );
+  (sum, invoice) => sum + getNetTotal(invoice),
+  0
+);
 
-  const totalSYP = filteredInvoices.reduce(
-    (sum, invoice) =>
-      sum + Number(invoice.total_amount_syp || 0),
-    0
-  );
+const totalSYP = filteredInvoices.reduce(
+  (sum, invoice) => sum + getNetSYP(invoice),
+  0
+);
 
- const totalPaidUSD = filteredInvoices.reduce(
-  (sum, invoice) =>
-    sum +
-    Math.min(
-      Number(invoice.total_paid || 0),
-      Number(invoice.total_amount_usd || 0)
-    ),
+const totalPaidUSD = filteredInvoices.reduce(
+  (sum, invoice) => sum + getNetPaid(invoice),
   0
 );
 
 const totalRemainingUSD = filteredInvoices.reduce(
-  (sum, invoice) =>
-    sum + Math.max(Number(invoice.remaining || 0), 0),
+  (sum, invoice) => sum + getRemaining(invoice),
   0
 );
 
@@ -140,14 +145,7 @@ const totalRemainingUSD = filteredInvoices.reduce(
     setSalesRep("");
     setStatus("");
   };
-const getStatus = (invoice) => {
-  const paid = Number(invoice.total_paid || 0);
-  const remaining = Number(invoice.remaining || 0);
 
-  if (remaining <= 0) return "paid";
-  if (paid > 0) return "partial";
-  return "unpaid";
-};
  return (
   <>
     <div className="page-header">
@@ -394,20 +392,20 @@ const getStatus = (invoice) => {
                 <td>{invoice.customer_name || "-"}</td>
 
                 <td>
-                  ${Number(invoice.total_amount_usd || 0).toLocaleString()}
-                </td>
+  ${getNetTotal(invoice).toLocaleString()}
+</td>
 
-                <td>
-                  SYP {Number(invoice.total_amount_syp || 0).toLocaleString()}
-                </td>
+<td>
+  SYP {getNetSYP(invoice).toLocaleString()}
+</td>
 
-                <td>
-                  ${Number(invoice.total_paid || 0).toLocaleString()}
-                </td>
+<td>
+  ${getNetPaid(invoice).toLocaleString()}
+</td>
 
-                <td>
-                  ${Math.max(Number(invoice.remaining || 0), 0).toLocaleString()}
-                </td>
+<td>
+  ${getRemaining(invoice).toLocaleString()}
+</td>
 
                 <td>{t("invoice_status_" + getStatus(invoice))}</td>
 

@@ -12,6 +12,8 @@ function PurchasesPage({ setPage }) {
   const [warehouses, setWarehouses] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [items, setItems] = useState([]);
+  const [warehouseItems, setWarehouseItems] = useState([]);
+  const [stockLoaded, setStockLoaded] = useState(false);
   const [exchangeRates, setExchangeRates] = useState([]);
   const [branch, setBranch] = useState("");
   const [warehouse, setWarehouse] = useState("");
@@ -25,19 +27,27 @@ function PurchasesPage({ setPage }) {
   const [invoiceItems, setInvoiceItems] = useState([{item: "",quantity: "",unit_cost_usd: "",unit_cost_syp: "",},]);
   const [showSupplierModal, setShowSupplierModal] = useState(false);
   const [newSupplierName, setNewSupplierName] = useState("");
+  const [cashBoxes, setCashBoxes] = useState([]);
+  const [cashBox, setCashBox] = useState("");
   const [showItemModal, setShowItemModal] = useState(false);
   const [newItemName, setNewItemName] = useState("");
   const [newItemCode, setNewItemCode] = useState("");
   const [newRetailPrice, setNewRetailPrice] = useState("");
   const [newWholesalePrice, setNewWholesalePrice] =
   useState("");
+  const filteredCashBoxes = cashBoxes.filter(
+  (box) =>
+    String(box.branch) === String(branch) &&
+    box.box_type === "cash"
+  );
   const invoiceHeaderReady =
   branch &&
   warehouse &&
   supplier &&
   paymentType &&
   exchangeRate &&
-  (paymentType !== "credit" || dueDate);
+  (paymentType !== "credit" || dueDate) &&
+  (paymentType !== "cash" || cashBox);
   useEffect(() => {
 
     // const headers = {
@@ -57,8 +67,16 @@ function PurchasesPage({ setPage }) {
 
     apiFetch("/exchange-rates/")
     .then((res) => res.json()),
+    apiFetch("/cashboxes/")
+    .then((res) => res.json()),
         ])
-      .then(([branchesData, suppliersData, itemsData, ratesData]) => {
+
+      .then(([branchesData, suppliersData, itemsData, ratesData, cashBoxesData]) => {
+        setCashBoxes(
+        Array.isArray(cashBoxesData)
+          ? cashBoxesData
+          : cashBoxesData.results || []
+      );
         setBranches(Array.isArray(branchesData) ? branchesData : branchesData.results || []);
         setSuppliers(Array.isArray(suppliersData) ? suppliersData : suppliersData.results || []);
         setItems(Array.isArray(itemsData) ? itemsData : itemsData.results || []);
@@ -104,7 +122,51 @@ function PurchasesPage({ setPage }) {
         toast.error("Failed to load warehouses");
       });
   }, [branch]);
+useEffect(() => {
+  let active = true;
 
+  setWarehouseItems([]);
+  setStockLoaded(false);
+
+  if (!warehouse) return;
+
+  apiFetch(`/warehouse-items/?warehouse=${warehouse}`)
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error("Failed to load warehouse items");
+      }
+
+      return res.json();
+    })
+    .then((data) => {
+      if (!active) return;
+
+      setWarehouseItems(
+        Array.isArray(data) ? data : data.results || []
+      );
+
+      setStockLoaded(true);
+    })
+    .catch((err) => {
+      if (!active) return;
+
+      console.error("Error loading warehouse items:", err);
+      setWarehouseItems([]);
+    });
+
+  return () => {
+    active = false;
+  };
+}, [warehouse]);
+const getItemStock = (itemId) => {
+  if (!stockLoaded) return "—";
+
+  const warehouseItem = warehouseItems.find(
+    (item) => String(item.id) === String(itemId)
+  );
+
+  return Number(warehouseItem?.available_quantity ?? 0);
+};
 const handleItemChange = (index, field, value) => {
     // منع الكميات الكسرية أو غير الصحيحة
   if (field === "quantity") {
@@ -145,7 +207,7 @@ const handleItemChange = (index, field, value) => {
               : 0
           ) + 1
         ),
-        
+
       };
 
       setInvoiceItems(updatedItems);
@@ -313,7 +375,15 @@ if (!exchangeRate) {
   alert(t("please_select_exchange_rate"));
   return;
 }
-
+if (
+  paymentType === "cash" &&
+  !filteredCashBoxes.some(
+    (box) => String(box.id) === String(cashBox)
+  )
+) {
+  alert(t("please_select_cash_box"));
+  return;
+}
 if (paymentType === "credit" && !dueDate) {
   alert(t("please_select_due_date"));
   return;
@@ -361,8 +431,12 @@ if (invalidRow) {
     supplier: Number(supplier),
     invoice_date: new Date().toISOString(),
     payment_type: paymentType,
+    cash_box:
+    paymentType === "cash"
+      ? Number(cashBox)
+      : null,
     due_date: paymentType === "credit" ? dueDate || null : null,
-    status: 
+    status:
         paymentType ==="cash"
         ? "paid"
         :"unpaid",
@@ -552,7 +626,7 @@ const handleAddItem = async () => {
   }
 };
   return (
-    <div className="main">
+  <>
       <div className="page-header">
         <div>
           <h1 className="page-title">{t("purchases")}</h1>
@@ -564,7 +638,14 @@ const handleAddItem = async () => {
         <div className="form-grid">
           <div className="form-group">
             <label>{t("branch")}</label>
-            <select value={branch} onChange={(e) => setBranch(e.target.value)}>
+            <select
+  value={branch}
+  onChange={(e) => {
+    setBranch(e.target.value);
+    setCashBox("");
+    setWarehouse("");
+  }}
+>
               <option value="">{t("select_branch")}</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -615,12 +696,38 @@ const handleAddItem = async () => {
 
           <div className="form-group">
             <label>{t("payment_type")}</label>
-            <select value={paymentType} onChange={(e) => setPaymentType(e.target.value)}>
-              <option value="cash">{t("cash")}</option>
+<select
+  value={paymentType}
+  onChange={(e) => {
+    setPaymentType(e.target.value);
+    setCashBox("");
+    setDueDate("");
+  }}
+>              <option value="cash">{t("cash")}</option>
               <option value="credit">{t("credit")}</option>
             </select>
           </div>
+  {paymentType === "cash" && (
+  <div className="form-group">
+    <label>{t("cash_box")}</label>
 
+    <select
+      value={cashBox}
+      disabled={!branch}
+      onChange={(e) => setCashBox(e.target.value)}
+    >
+      <option value="">
+        {t("select_cash_box")}
+      </option>
+
+      {filteredCashBoxes.map((box) => (
+        <option key={box.id} value={box.id}>
+          {box.name}
+        </option>
+      ))}
+    </select>
+  </div>
+)}
           {paymentType === "credit" && (
             <div className="form-group">
               <label>{t("due_date")}</label>
@@ -667,7 +774,7 @@ const handleAddItem = async () => {
 </div>
         </div>
       </div>
-     
+
       <div className="card table-wrapper">
         <table>
           <thead>
@@ -718,13 +825,16 @@ const handleAddItem = async () => {
       </option>
 
       {items.map((item) => (
-        <option
-          key={item.id}
-          value={item.id}
-        >
-          {item.name}
-        </option>
-      ))}
+  <option
+    key={item.id}
+    value={item.id}
+  >
+    {item.name}
+    {item.item_type !== "service"
+      ? ` (${getItemStock(item.id)})`
+      : ""}
+  </option>
+))}
     </select>
 
     <button
@@ -999,8 +1109,7 @@ const handleAddItem = async () => {
     </div>
   </div>
 )}
-    </div>
-    
+        </>
   );
 }
 

@@ -296,6 +296,42 @@ class SalesReturnSerializer(BaseReturnSerializer):
 
 class PurchaseReturnSerializer(BaseReturnSerializer):
     items = PurchaseReturnItemSerializer(many=True)
+    refunds = serializers.SerializerMethodField()
+
+    def get_refunds(self, obj):
+        return [
+            {
+                "id": refund.id,
+                "amount": str(refund.amount),
+                "created_at": refund.created_at,
+            }
+            for refund in obj.refunds.all()
+        ]
+
+    def validate_invoice(self, invoice):
+        request = self.context["request"]
+
+        membership = getattr(
+            request.user,
+            "organization_membership",
+            None
+        )
+
+        if (
+            membership is None
+            or not membership.is_active
+            or not membership.organization.is_active
+        ):
+            raise serializers.ValidationError(
+                "No active organization."
+            )
+
+        if invoice.branch.organization_id != membership.organization_id:
+            raise serializers.ValidationError(
+                "Invoice does not belong to your organization."
+            )
+
+        return invoice
 
     class Meta:
         model = PurchaseReturn
@@ -303,22 +339,25 @@ class PurchaseReturnSerializer(BaseReturnSerializer):
             "id",
             "invoice",
             "return_date",
+            "confirmed_at",
             "reason",
             "status",
             "total_amount_usd",
             "total_amount_syp",
             "created_by",
             "items",
+            "refunds",
         ]
         read_only_fields = [
             "id",
             "return_date",
+            "confirmed_at",
             "status",
             "total_amount_usd",
             "total_amount_syp",
             "created_by",
+            "refunds",
         ]
-
     @staticmethod
     def update_totals(instance):
         total_usd = Decimal("0.00")
