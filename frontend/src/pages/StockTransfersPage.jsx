@@ -20,7 +20,7 @@ function StockTransfersPage({ setPage }) {
 
   const [currentPage, setCurrentPage] =
     useState(1);
-
+  const [executingId, setExecutingId] = useState(null);
   const itemsPerPage = 5;
 
   const isArabic =
@@ -212,7 +212,63 @@ function StockTransfersPage({ setPage }) {
       }
     };
 
+  const executeTransfer = async (transferId) => {
+  if (executingId !== null) return;
 
+  const confirmed = window.confirm(
+    isArabic
+      ? "هل أنتِ متأكدة من تنفيذ عملية النقل؟ لا يمكن تعديلها أو حذفها بعد التنفيذ."
+      : "Are you sure you want to execute this transfer? It cannot be edited or deleted afterward."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setExecutingId(transferId);
+
+    const response = await apiFetch(
+      `/stock-transfers/${transferId}/execute/`,
+      {
+        method: "POST",
+      }
+    );
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+
+      console.error("Execute transfer error:", data);
+
+      window.alert(
+        typeof data?.detail === "string"
+          ? data.detail
+          : isArabic
+          ? "تعذر تنفيذ عملية النقل. تأكدي من توفر الكميات المطلوبة."
+          : "Unable to execute the transfer. Check available stock."
+      );
+
+      return;
+    }
+
+    window.alert(
+      isArabic
+        ? "تم تنفيذ عملية النقل بنجاح"
+        : "Stock transfer completed successfully"
+    );
+
+    await loadTransfers();
+
+  } catch (error) {
+    console.error("Execute transfer error:", error);
+
+    window.alert(
+      isArabic
+        ? "حدث خطأ أثناء تنفيذ العملية"
+        : "An error occurred while executing the transfer"
+    );
+  } finally {
+    setExecutingId(null);
+  }
+};
   const escapeHtml = (value) => {
     return String(
       value ?? ""
@@ -1271,7 +1327,20 @@ function StockTransfersPage({ setPage }) {
                           {transfer.status ===
                             "draft" && (
                             <>
-
+  <button
+  type="button"
+  className="transfer-execute-btn"
+  disabled={executingId !== null}
+  onClick={() => executeTransfer(transfer.id)}
+>
+  {executingId === transfer.id
+    ? isArabic
+      ? "جاري التنفيذ..."
+      : "Executing..."
+    : isArabic
+    ? "تنفيذ"
+    : "Execute"}
+</button>
                               <button
                                 type="button"
                                 className="edit-btn"

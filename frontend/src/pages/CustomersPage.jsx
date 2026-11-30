@@ -324,7 +324,7 @@ editingCustomer
 t("edit_customer")
 :
 
-("add_customer")
+(t("add_customer"))
 }
 
 </h3>

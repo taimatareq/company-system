@@ -1108,84 +1108,7 @@ function StockTransferFormPage({ setPage }) {
     };
 
 
-  const executeTransfer =
-    async () => {
 
-      if (
-        !validateForm(true)
-      ) {
-        return;
-      }
-
-
-      if (
-        !isEditMode
-      ) {
-        await createTransfer(
-          true
-        );
-
-        return;
-      }
-
-
-      const updated =
-        await updateDraft();
-
-
-      if (!updated) {
-        return;
-      }
-
-
-      try {
-        setSaving(true);
-
-
-        const response =
-          await apiFetch(
-            `/stock-transfers/${transferId}/execute/`,
-            {
-              method: "POST",
-            }
-          );
-
-
-        const data =
-          await response.json();
-
-
-        if (
-          !response.ok
-        ) {
-          console.error(data);
-
-          toast.error(
-            text.executeFailed
-          );
-
-          return;
-        }
-
-
-        toast.success(
-          text.executed
-        );
-
-
-        handleBack();
-
-      } catch (error) {
-        console.error(error);
-
-        toast.error(
-          text.executeError
-        );
-
-      } finally {
-        setSaving(false);
-      }
-    };
 
 
   if (loading) {
@@ -1232,8 +1155,7 @@ function StockTransferFormPage({ setPage }) {
       </div>
 
 
-      <div className="card">
-
+<div className="card stock-transfer-form">
         <div className="form-grid">
 
           <div className="form-group">
@@ -1649,8 +1571,7 @@ function StockTransferFormPage({ setPage }) {
           >
 
             <button
-              className="add-btn"
-              type="button"
+className="add-btn transfer-add-item-btn"              type="button"
               onClick={
                 addItemRow
               }
@@ -1665,58 +1586,18 @@ function StockTransferFormPage({ setPage }) {
         )}
 
 
-        {!isViewMode &&
-          status ===
-            "draft" && (
-
-          <div
-            className="form-actions"
-            style={{
-              display:
-                "flex",
-
-              gap:
-                "12px",
-
-              marginTop:
-                "30px",
-            }}
-          >
-
-            <button
-              className="save-btn"
-              type="button"
-              disabled={
-                saving
-              }
-              onClick={
-                saveDraft
-              }
-            >
-              {saving
-                ? text.saving
-                : text.saveDraft}
-            </button>
-
-
-            <button
-              className="add-btn"
-              type="button"
-              disabled={
-                saving
-              }
-              onClick={
-                executeTransfer
-              }
-            >
-              {saving
-                ? text.executing
-                : text.execute}
-            </button>
-
-          </div>
-
-        )}
+     {!isViewMode && status === "draft" && (
+  <div className="form-actions">
+    <button
+      className="save-btn"
+      type="button"
+      disabled={saving}
+      onClick={saveDraft}
+    >
+      {saving ? text.saving : text.saveDraft}
+    </button>
+  </div>
+)}
 
       </div>
     </>

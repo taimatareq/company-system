@@ -72,6 +72,25 @@ function CashBoxesPage({
   useEffect(() => {
     loadData();
   }, []);
+  useEffect(() => {
+  if (!selectedCashBox) return;
+
+  const handleKeyDown = (event) => {
+    if (event.key === "Escape") {
+      setSelectedCashBox(null);
+    }
+  };
+
+  const previousOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+
+  window.addEventListener("keydown", handleKeyDown);
+
+  return () => {
+    window.removeEventListener("keydown", handleKeyDown);
+    document.body.style.overflow = previousOverflow;
+  };
+}, [selectedCashBox]);
   // const handleEditCashBox = (box) => {
   //   setEditingCashBox(box);
   //   setName(box.name);
@@ -794,28 +813,61 @@ if (description.startsWith("purchase_payment:")) {
         )}
       </div>
       {selectedCashBox && (
-  <div className="card table-wrapper">
-    <div className="page-header">
-      <div>
-        <h2>
-          {t("cash_box_transactions")} - {selectedCashBox.name}
-        </h2>
+  <div
+    className="modal-overlay cash-transactions-overlay"
+    onClick={() => setSelectedCashBox(null)}
+  >
+    <div
+      className="cash-transactions-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cash-transactions-title"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button
+        type="button"
+        className="cash-transactions-close"
+        aria-label={i18n.language.startsWith("ar") ? "إغلاق" : "Close"}
+        onClick={() => setSelectedCashBox(null)}
+      >
+        ×
+      </button>
 
-        <p>
-          {t("current_balance")}: $
-          {transactions
-            .reduce((total, transaction) => {
-              const amount = Number(transaction.amount || 0);
+      <div className="cash-modal-header">
+  <h2 id="cash-transactions-title">
+    {t("cash_box_transactions")}
+  </h2>
+</div>
 
-              return transaction.transaction_type === "in"
-                ? total + amount
-                : total - amount;
-            }, 0)
-            .toFixed(2)}
-        </p>
-      </div>
-    </div>
+<div className="cash-modal-summary">
+  <div className="cash-summary-item">
+    <span>{t("cash_box_name")}</span>
+    <strong>{selectedCashBox.name}</strong>
+  </div>
 
+  <div className="cash-summary-item">
+    <span>{t("branch")}</span>
+    <strong>
+      {branches.find(
+        (b) => Number(b.id) === Number(selectedCashBox.branch)
+      )?.name || "-"}
+    </strong>
+  </div>
+
+  <div className="cash-summary-item cash-summary-balance">
+    <span>{t("current_balance")}</span>
+    <strong dir="ltr">
+      {transactionsLoading
+        ? "..."
+        : `$${transactions.reduce((total, transaction) => {
+            const amount = Number(transaction.amount || 0);
+            return transaction.transaction_type === "in"
+              ? total + amount
+              : total - amount;
+          }, 0).toFixed(2)}`}
+    </strong>
+  </div>
+</div>
     {transactionsLoading ? (
       <p>{t("loading")}</p>
     ) : transactions.length === 0 ? (
@@ -840,11 +892,19 @@ if (description.startsWith("purchase_payment:")) {
                 ).toLocaleString()}
               </td>
 
-              <td>
-                {transaction.transaction_type === "in"
-                  ? t("money_in")
-                  : t("money_out")}
-              </td>
+             <td
+  style={{
+    color:
+      transaction.transaction_type === "in"
+        ? "#16a34a"
+        : "#dc2626",
+    fontWeight: 600,
+    whiteSpace: "nowrap",
+  }}
+>
+  {transaction.transaction_type === "in" ? "+" : "-"}
+  ${Number(transaction.amount).toFixed(2)}
+</td>
 
         <td
   onClick={() => {
@@ -887,16 +947,24 @@ if (description.startsWith("purchase_payment:")) {
 </td>
 
               <td>
-                {transaction.transaction_type === "in"
-                  ? "+"
-                  : "-"}
-                ${Number(transaction.amount).toFixed(2)}
-              </td>
+  <span
+    className={
+      transaction.transaction_type === "in"
+        ? "cash-type-in"
+        : "cash-type-out"
+    }
+  >
+    {transaction.transaction_type === "in"
+      ? t("money_in")
+      : t("money_out")}
+  </span>
+</td>
             </tr>
           ))}
         </tbody>
-      </table>
+            </table>
     )}
+    </div>
   </div>
 )}
 {editingCashBox && (

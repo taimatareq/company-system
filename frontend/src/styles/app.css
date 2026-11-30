@@ -5161,3 +5161,448 @@ body {
   text-align: center;
   vertical-align: middle;
 }
+input[type="date"],
+input[type="datetime-local"] {
+  font-family: inherit;
+  font-size: 14px;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #dce3e7;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input[type="date"]:focus,
+input[type="datetime-local"]:focus {
+  outline: none;
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.65;
+  padding: 5px;
+  border-radius: 6px;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  background-color: #e6f4f1;
+  opacity: 1;
+}
+/* ==============================
+   STOCK TRANSFER FORM
+============================== */
+
+.stock-transfer-form {
+  padding: 24px !important;
+}
+
+/* Form layout */
+
+.stock-transfer-form .form-grid {
+  gap: 18px 24px;
+}
+
+.stock-transfer-form .form-group {
+  margin-bottom: 0;
+}
+
+.stock-transfer-form .form-group label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.stock-transfer-form input,
+.stock-transfer-form select {
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  padding: 10px 14px;
+  font-size: 14px;
+  box-sizing: border-box;
+  border-radius: 9px;
+}
+
+/* Notes full width */
+
+.stock-transfer-form .form-grid > .form-group:last-child {
+  grid-column: 1 / -1;
+}
+
+/* Disabled fields */
+
+.stock-transfer-form input:disabled,
+.stock-transfer-form select:disabled {
+  background: #f5f7f8;
+  color: #64748b;
+}
+
+/* Items table */
+
+.stock-transfer-form .table-wrapper {
+  margin-top: 24px !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.stock-transfer-form table {
+  width: 100%;
+  margin: 0;
+}
+
+.stock-transfer-form table th {
+  padding: 14px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #f4f7f8;
+}
+
+.stock-transfer-form table td {
+  padding: 12px;
+  vertical-align: middle;
+}
+
+.stock-transfer-form table input,
+.stock-transfer-form table select {
+  height: 40px;
+  min-height: 40px;
+}
+
+.stock-transfer-form .delete-btn {
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Add item */
+
+.stock-transfer-form .transfer-add-item-btn {
+  width: auto !important;
+  padding: 10px 18px;
+  min-height: 40px;
+  background: #eaf6f7;
+  color: #088a99;
+  border: 1px solid #b7dfe3;
+  border-radius: 8px;
+}
+
+.stock-transfer-form .transfer-add-item-btn::before {
+  content: "+";
+  margin-inline-end: 8px;
+  font-size: 18px;
+}
+
+/* Bottom actions */
+
+.stock-transfer-form .form-actions {
+  display: flex !important;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px !important;
+  margin-top: 24px !important;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.stock-transfer-form .form-actions button {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  min-width: 155px;
+  height: 44px;
+  padding: 10px 22px;
+  margin: 0 !important;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Save draft */
+
+.stock-transfer-form .form-actions .save-btn {
+  background: #ffffff;
+  color: #088a99;
+  border: 1px solid #088a99;
+}
+
+.stock-transfer-form .form-actions .save-btn:hover:not(:disabled) {
+  background: #eaf6f7;
+}
+
+/* Execute */
+
+.stock-transfer-form .form-actions .add-btn {
+  background: #088a99;
+  color: #ffffff;
+  border: 1px solid #088a99;
+}
+
+.stock-transfer-form .form-actions .add-btn:hover:not(:disabled) {
+  background: #067480;
+}
+
+.stock-transfer-form .form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .stock-transfer-form {
+    padding: 16px !important;
+  }
+
+  .stock-transfer-form .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stock-transfer-form .form-actions button {
+    flex: 1 1 140px !important;
+  }
+}
+/* Stock transfer execute button */
+
+.actions-group .transfer-execute-btn {
+  background: #088a99;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.actions-group .transfer-execute-btn:hover:not(:disabled) {
+  background: #067480;
+}
+
+.actions-group .transfer-execute-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.transfer-execute-btn {
+  min-height: 42px;
+  min-width: 62px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* ==============================
+   Cash Box Transactions Modal
+============================== */
+
+.cash-transactions-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.cash-transactions-modal {
+  position: relative;
+  width: 100%;
+  max-width: 1050px;
+  max-height: 85vh;
+  overflow: auto;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+.cash-transactions-close {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.cash-transactions-close:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.cash-transactions-modal .page-header {
+  padding-inline-end: 45px;
+  margin-bottom: 24px;
+}
+
+.cash-transactions-modal h2 {
+  font-size: 22px;
+  color: #078b9a;
+  margin-bottom: 10px;
+}
+
+.cash-transactions-branch {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.cash-transactions-modal table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cash-transactions-modal th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;
+}
+
+.cash-transactions-modal td,
+.cash-transactions-modal th {
+  padding: 14px 12px;
+}
+
+@media (max-width: 768px) {
+  .cash-transactions-overlay {
+    padding: 12px;
+  }
+
+  .cash-transactions-modal {
+    padding: 18px;
+    max-height: 90vh;
+  }
+}
+.cash-modal-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 18px 0;
+  background: #f4f7f8;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.cash-summary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
+.cash-summary-item + .cash-summary-item {
+  border-inline-start: 1px solid #dce4e8;
+}
+
+.cash-summary-item span {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.cash-summary-item strong {
+  font-size: 18px;
+  color: #083f49;
+  font-weight: 600;
+}
+
+.cash-summary-balance strong {
+  color: #078b9a;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .cash-modal-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .cash-summary-item + .cash-summary-item {
+    border-inline-start: none;
+    border-top: 1px solid #dce4e8;
+  }
+}
+/* Cash modal typography */
+
+.cash-transactions-modal {
+  color: #334155;
+}
+
+.cash-modal-header h2 {
+  color: #083f49;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.cash-summary-item span {
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cash-summary-item strong {
+  color: #083f49;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.cash-summary-balance strong {
+  color: #078b9a;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.cash-transactions-modal table th {
+  color: #083f49;
+  font-size: 14px;
+  font-weight: 600;
+  background: #eef4f5;
+}
+
+.cash-transactions-modal table td {
+  color: #334155;
+  font-size: 14px;
+}
+
+.cash-transactions-modal table td:last-child {
+  font-weight: 600;
+  direction: ltr;
+}
+.cash-type-in,
+.cash-type-out {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cash-type-in {
+  background: #e8f5ee;
+  color: #247a50;
+}
+
+.cash-type-out {
+  background: #fcecec;
+  color: #b94a48;
+}
