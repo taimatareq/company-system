@@ -18,6 +18,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  LabelList,
   BarChart,
   Bar,
 } from "recharts";
@@ -157,7 +158,8 @@ function DashboardPage() {
   const topSellingChartData = (topSellingItems || []).map(
     (item) => ({
       name: item.name,
-      quantity: item.quantity,
+      // API sends Decimal quantities as strings; charts need numbers
+      quantity: Number(item.quantity || 0),
     })
   );
 
@@ -183,21 +185,33 @@ function DashboardPage() {
   return `$${formatMoney(financeData[field])}`;
 };
 const CustomItemTick = ({ x, y, payload }) => {
+  const fullName = String(payload.value ?? "");
+  const name =
+    fullName.length > 18 ? `${fullName.slice(0, 17)}…` : fullName;
+  // Arabic names are drawn right-to-left; anchor so text ends next to the bar
+  const isRtlName = /[\u0600-\u06FF]/.test(name);
+
   return (
     <text
-      x={x - 12}
+      x={x - 10}
       y={y}
       dy={4}
-      textAnchor="end"
-      fill="#334155"
+      textAnchor={isRtlName ? "start" : "end"}
+      direction={isRtlName ? "rtl" : "ltr"}
+      fill="#10151f"
       fontSize={12}
       fontWeight={500}
-      direction="ltr"
     >
-      {payload.value}
+      <title>{fullName}</title>
+      {name}
     </text>
   );
 };
+
+const formatQuantity = (value) =>
+  Number(value || 0).toLocaleString(undefined, {
+    maximumFractionDigits: 2,
+  });
   return (
     <div className="modern-dashboard">
       {/* HEADER */}
@@ -367,37 +381,50 @@ const CustomItemTick = ({ x, y, payload }) => {
   layout="vertical"
   margin={{
     top: 10,
-    right: 20,
-    left: 90,
+    right: 48,
+    left: 8,
     bottom: 10,
   }}
 >
-                <XAxis
-                  type="number"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{
-                    fill: "#64748B",
-                    fontSize: 12,
-                  }}
-                />
+                <XAxis type="number" hide />
 
      <YAxis
   type="category"
   dataKey="name"
-  width={200}
+  width={140}
   axisLine={false}
   tickLine={false}
   tick={<CustomItemTick />}
 />
 
-                <Tooltip />
+                <Tooltip
+                  cursor={{ fill: "rgba(14, 120, 133, 0.06)" }}
+                  formatter={(value) => [
+                    formatQuantity(value),
+                    t("quantity", "Quantity"),
+                  ]}
+                />
 
                 <Bar
                   dataKey="quantity"
-                  fill="#42B8C4"
-                  radius={[0, 7, 7, 0]}
-                />
+                  fill="#0e7885"
+                  radius={[0, 2, 2, 0]}
+                  barSize={18}
+                >
+                  <LabelList
+                    dataKey="quantity"
+                    position="right"
+                    formatter={formatQuantity}
+                    style={{
+                      fill: "#10151f",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      fontFamily: "JetBrains Mono, monospace",
+                      // Keep numbers drawn after the bar end on RTL pages
+                      direction: "ltr",
+                    }}
+                  />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
