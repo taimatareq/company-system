@@ -14,14 +14,37 @@ from .models import (
     SalesRepresentative,
     SalesPayment,
 )
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from django.db.models import Sum
 from cashboxes.models import CashBoxTransaction
 from django.utils import timezone
 from django.db import transaction
 from .services import get_sales_invoice_balance
-class SalesInvoiceItemSerializer(serializers.ModelSerializer):
+class RoundedDecimalField(serializers.DecimalField):
+    def validate_precision(self, value):
+        try:
+            value = value.quantize(
+                Decimal("0.0001"),
+                rounding=ROUND_HALF_UP
+            )
+        except InvalidOperation:
+            raise serializers.ValidationError(
+                "Invalid decimal value or number is too large."
+            )
 
+        return super().validate_precision(value)
+class SalesInvoiceItemSerializer(serializers.ModelSerializer):
+    unit_price_usd = RoundedDecimalField(
+        max_digits=20,
+        decimal_places=4,
+        required=False
+    )
+
+    unit_price_syp = RoundedDecimalField(
+        max_digits=20,
+        decimal_places=4,
+        required=False
+    )
     item_name = serializers.CharField(
         source="item.name",
         read_only=True
@@ -332,13 +355,16 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
                 # الموظف العادي: السعر من قاعدة البيانات فقط
                 unit_price_usd = item.retail_price
 
-            unit_price_usd = Decimal(str(unit_price_usd))
+            unit_price_usd = Decimal(str(unit_price_usd)).quantize(
+                Decimal("0.0001"),
+                rounding=ROUND_HALF_UP,
+            )
 
             # سعر الليرة يُحسب دائمًا على السيرفر
             unit_price_syp = (
                 unit_price_usd * exchange_rate.usd_to_syp
             ).quantize(
-                Decimal("0.01"),
+                Decimal("0.0001"),
                 rounding=ROUND_HALF_UP,
             )
 
@@ -362,8 +388,8 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
         validated_data["is_applied"] = True
         invoice = SalesInvoice.objects.create(**validated_data)
 
-        total_usd = 0
-        total_syp = 0
+        total_usd = Decimal("0.00")
+        total_syp = Decimal("0.00")
 
         try:
             for item_data in items_data:
@@ -410,6 +436,17 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
                     invoice_item.quantity
                     * invoice_item.unit_price_syp
                 )
+
+            # تقريب الإجماليات المالية إلى خانتين عشريتين
+            total_usd = total_usd.quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP,
+            )
+
+            total_syp = total_syp.quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP,
+            )
 
             # حفظ الإجماليات
             invoice.total_amount_usd = total_usd

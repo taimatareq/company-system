@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{% load tz %}
+{% load tz purchase_numbers %}
 <html lang="{{ language }}"
       dir="{% if language == 'ar' %}rtl{% else %}ltr{% endif %}">
 <head>
@@ -291,7 +291,7 @@
           </td>
 
           <td dir="ltr">
-            ${{ line.unit_price_usd|floatformat:2 }}
+            ${{ line.unit_price_usd|format_unit_cost }}
           </td>
 
           <td dir="ltr">

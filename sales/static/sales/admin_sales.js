@@ -1,3 +1,10 @@
+function formatUnitPrice(value) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return "";
+
+    return number.toFixed(4).replace(/\.?0+$/, "");
+}
 function getExchangeRateValue() {
     const exchangeSelect = document.getElementById("id_exchange_rate");
     if (!exchangeSelect) return 0;
@@ -99,11 +106,11 @@ function calculateSalesTotals() {
         const qty = parseFloat(qtyInput.value) || 0;
         const usd = parseFloat(usdInput.value) || 0;
 
-        const unitSYP = usd * rate;
+        const unitSYP = Number((usd * rate).toFixed(4));
         const lineTotalUSD = qty * usd;
         const lineTotalSYP = qty * unitSYP;
 
-        setLineValue(row, ".field-unit_price_syp", unitSYP.toFixed(2));
+        setLineValue(row, ".field-unit_price_syp", formatUnitPrice(unitSYP));
         setLineValue(row, ".field-line_total_usd_display", lineTotalUSD.toFixed(2));
         setLineValue(row, ".field-line_total_syp_display", lineTotalSYP.toFixed(2));
 
@@ -181,7 +188,7 @@ document.addEventListener("change", function (e) {
             const priceInput = row.querySelector("input[name$='unit_price_usd']");
 
             if (priceInput) {
-                priceInput.value = parseFloat(data.retail_price || 0).toFixed(2);
+                priceInput.value = formatUnitPrice(data.retail_price || 0);
                 setTimeout(calculateSalesTotals, 50);
             }
         });

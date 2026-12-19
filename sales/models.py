@@ -102,8 +102,8 @@ class SalesInvoiceItem(models.Model):
 
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
 
-    unit_price_usd = models.DecimalField(max_digits=18, decimal_places=2, default=0)
-    unit_price_syp = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    unit_price_usd = models.DecimalField(max_digits=20, decimal_places=4, default=0)
+    unit_price_syp = models.DecimalField(max_digits=20, decimal_places=4, default=0)
 
     @property
     def line_total_usd(self):

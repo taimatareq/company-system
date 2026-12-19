@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
+import { formatDecimal, toDecimal } from "../numberUtils";
 import { useTranslation } from "react-i18next";
 const API_URL = "http://127.0.0.1:8000/api";
 
@@ -114,22 +115,20 @@ if (!invoice) {
             <tr key={item.id}>
               <td>{item.item_name}</td>
               <td>{item.quantity}</td>
-              <td>{item.unit_price_usd}</td>
-              <td>{item.unit_price_syp}</td>
+              <td>{formatDecimal(item.unit_price_usd, 4)}</td>
+<td>{formatDecimal(item.unit_price_syp, 4)}</td>
 
-              <td>
-                {(
-                  Number(item.quantity || 0) *
-                  Number(item.unit_price_usd || 0)
-                ).toFixed(2)}
-              </td>
+<td>
+  {toDecimal(item.quantity || 0)
+    .times(toDecimal(item.unit_price_usd || 0))
+    .toFixed(2)}
+</td>
 
-              <td>
-                {(
-                  Number(item.quantity || 0) *
-                  Number(item.unit_price_syp || 0)
-                ).toFixed(2)}
-              </td>
+<td>
+  {toDecimal(item.quantity || 0)
+    .times(toDecimal(item.unit_price_syp || 0))
+    .toFixed(2)}
+</td>
             </tr>
           ))}
         </tbody>
@@ -138,12 +137,12 @@ if (!invoice) {
       <div className="invoice-totals">
         <div>
           <span>{t("total_usd")}</span>
-          <strong>${invoice.total_amount_usd}</strong>
+          <strong>${toDecimal(invoice.total_amount_usd).toFixed(2)}</strong>
         </div>
 
         <div>
           <span>{t("total_syp")}</span>
-          <strong>{invoice.total_amount_syp} SYP</strong>
+          <strong>{toDecimal(invoice.total_amount_syp).toFixed(2)} SYP</strong>
         </div>
       </div>
     </div>

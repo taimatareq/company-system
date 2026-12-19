@@ -8,7 +8,7 @@ from django.urls import path
 from django.shortcuts import redirect
 from inventory.models import Inventory
 from finance.models import ExchangeRate
-
+from decimal import Decimal, ROUND_HALF_UP
 class SalesInvoiceItemInlineFormSet(BaseInlineFormSet):
     def clean(self):
         super().clean()
@@ -56,14 +56,20 @@ class SalesInvoiceItemInline(admin.TabularInline):
     def line_total_usd_display(self, obj):
         if not obj.pk:
             return "0.00"
-        return obj.quantity * obj.unit_price_usd
+        return (obj.quantity * obj.unit_price_usd).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
 
     line_total_usd_display.short_description = "Line total USD"
 
     def line_total_syp_display(self, obj):
         if not obj.pk:
             return "0.00"
-        return obj.quantity * obj.unit_price_syp
+        return (obj.quantity * obj.unit_price_syp).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
 
     line_total_syp_display.short_description = "Line total SYP"
     def has_add_permission(self, request, obj=None):
@@ -166,20 +172,38 @@ class SalesInvoiceAdmin(admin.ModelAdmin):
     def recalculate_invoice_totals(self, invoice):
         invoice = SalesInvoice.objects.get(pk=invoice.pk)
 
+        if invoice.is_applied:
+            return
+
         if invoice.exchange_rate:
             invoice.exchange_rate_value = invoice.exchange_rate.usd_to_syp
 
-        total_usd = 0
-        total_syp = 0
+        total_usd = Decimal("0.00")
+        total_syp = Decimal("0.00")
 
         for invoice_item in SalesInvoiceItem.objects.filter(invoice=invoice):
-            unit_syp = invoice_item.unit_price_usd * invoice.exchange_rate_value
+            unit_syp = (
+                invoice_item.unit_price_usd * invoice.exchange_rate_value
+            ).quantize(
+                Decimal("0.0001"),
+                rounding=ROUND_HALF_UP
+            )
 
             invoice_item.unit_price_syp = unit_syp
             invoice_item.save(update_fields=["unit_price_syp"])
 
             total_usd += invoice_item.quantity * invoice_item.unit_price_usd
             total_syp += invoice_item.quantity * unit_syp
+
+        total_usd = total_usd.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
+        total_syp = total_syp.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
 
         SalesInvoice.objects.filter(pk=invoice.pk).update(
             exchange_rate_value=invoice.exchange_rate_value,

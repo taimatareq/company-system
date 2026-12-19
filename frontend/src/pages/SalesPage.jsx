@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 import AlertModal from "../components/common/AlertModal.jsx";
+import { formatDecimal, toDecimal } from "../numberUtils";
 const API_URL = "http://127.0.0.1:8000/api";
 
 function SalesPage({ setPage }) {
@@ -274,35 +275,26 @@ const handleItemChange = (index, field, value) => {
       [field]: value,
     };
 
-  if (field === "item") {
+    if (field === "item") {
     const selectedItem = items.find(
-      (item) => item.id === Number(value)
+      (item) => Number(item.id) === Number(value)
     );
 
-    const selectedRate = exchangeRates.find(
-      (rate) => rate.id === Number(exchangeRate)
+    updatedItems[index].unit_price_usd = formatDecimal(
+      selectedItem?.retail_price || 0,
+      4
     );
-
-    const usdPrice = selectedItem?.retail_price || 0;
-    const rateValue = selectedRate?.usd_to_syp || 0;
-
-    updatedItems[index].unit_price_usd = usdPrice;
-    updatedItems[index].unit_price_syp = (usdPrice * rateValue).toFixed(2);
   }
 
   if (
+    field === "item" ||
     field === "quantity" ||
     field === "unit_price_usd"
   ) {
-    const selectedRate = exchangeRates.find(
-      (rate) => rate.id === Number(exchangeRate)
+    updatedItems[index].unit_price_syp = formatDecimal(
+      calculateRow(updatedItems[index]).unitSyp,
+      4
     );
-
-    const rateValue = selectedRate?.usd_to_syp || 0;
-
-    updatedItems[index].unit_price_syp = (
-      Number(updatedItems[index].unit_price_usd || 0) * rateValue
-    ).toFixed(2);
   }
 
   if (field === "quantity") {
@@ -351,24 +343,41 @@ const removeRow = (index) => {
     invoiceItems.filter((_, i) => i !== index)
   );
 };
+const selectedExchangeRate = exchangeRates.find(
+  (rate) => String(rate.id) === String(exchangeRate)
+);
+
+const usdToSyp = toDecimal(
+  selectedExchangeRate?.usd_to_syp || 0
+);
+
+const calculateRow = (row) => {
+  const quantity = toDecimal(row.quantity || 0);
+
+  const unitUsd = toDecimal(
+    formatDecimal(row.unit_price_usd || 0, 4) || 0
+  );
+
+  const unitSyp = unitUsd
+    .times(usdToSyp)
+    .toDecimalPlaces(4);
+
+  return {
+    unitUsd,
+    unitSyp,
+    totalUsd: quantity.times(unitUsd),
+    totalSyp: quantity.times(unitSyp),
+  };
+};
+
 const totalUsd = invoiceItems.reduce(
-  (total, row) =>
-    total +
-    (
-      Number(row.quantity || 0) *
-      Number(row.unit_price_usd || 0)
-    ),
-  0
+  (total, row) => total.plus(calculateRow(row).totalUsd),
+  toDecimal(0)
 );
 
 const totalSyp = invoiceItems.reduce(
-  (total, row) =>
-    total +
-    (
-      Number(row.quantity || 0) *
-      Number(row.unit_price_syp || 0)
-    ),
-  0
+  (total, row) => total.plus(calculateRow(row).totalSyp),
+  toDecimal(0)
 );
 const handleCreateInvoice = async () => {
   if (!branch) {
@@ -388,7 +397,7 @@ if (paymentType === "cash" && !cashBox) {
   setAlertMessage(t("please_select_cash_box"));
   return;
 }
-if (!exchangeRate) {
+if (!exchangeRate || !usdToSyp.gt(0)) {
   setAlertMessage(t("please_select_exchange_rate"));
   return;
 }
@@ -438,9 +447,9 @@ if (invalidQuantity) {
 
 const invalidPrice = invoiceItems.find(
   (row) =>
-    String(row.unit_price_usd ?? "").trim() === "" ||
-    !Number.isFinite(Number(row.unit_price_usd)) ||
-    Number(row.unit_price_usd) <= 0
+    !toDecimal(
+      formatDecimal(row.unit_price_usd, 4) || 0
+    ).gt(0)
 );
 
 if (invalidPrice) {
@@ -486,7 +495,12 @@ const token = sessionStorage.getItem("access_token");
       item: Number(row.item),
       quantity: Number(row.quantity),
       ...(canOverrideSalePrice
-        ? { unit_price_usd: Number(row.unit_price_usd) }
+        ? {
+            unit_price_usd: formatDecimal(
+              calculateRow(row).unitUsd,
+              4
+            ),
+          }
         : {}),
     })),
   };
@@ -990,24 +1004,19 @@ setInvoiceItems((prevItems) => {
   }
 
   // أول مرة تنعمل Scan للمادة
-  const selectedRate = exchangeRates.find(
-    (rate) =>
-      rate.id === Number(exchangeRate)
+  const usdPrice = formatDecimal(
+    warehouseItem.retail_price || 0,
+    4
   );
-
-  const usdPrice =
-    Number(warehouseItem.retail_price || 0);
-
-  const rateValue =
-    Number(selectedRate?.usd_to_syp || 0);
 
   const newRow = {
     item: String(scannedItem.id),
     quantity: "1",
     unit_price_usd: usdPrice,
-    unit_price_syp: (
-      usdPrice * rateValue
-    ).toFixed(2),
+    unit_price_syp: formatDecimal(
+      toDecimal(usdPrice || 0).times(usdToSyp),
+      4
+    ),
   };
 
   // إذا السطر الحالي فارغ، استخدميه
@@ -1116,12 +1125,21 @@ input.value = "";
     
     value={row.unit_price_usd}
     readOnly={!canOverrideSalePrice}
+    onBlur={(e) => {
+    if (!canOverrideSalePrice) return;
+
+    handleItemChange(
+      index,
+      "unit_price_usd",
+      formatDecimal(e.target.value, 4)
+    );
+  }}
     onChange={(e) => {
   if (!canOverrideSalePrice) return;
 
   const value = e.target.value;
 
-  if (/^\d*(\.\d{0,2})?$/.test(value)) {
+  if (/^\d*(\.\d*)?$/.test(value)) {
     handleItemChange(index, "unit_price_usd", value);
   }
 }}  
@@ -1136,25 +1154,18 @@ input.value = "";
             <td>
               <input
                 type="number"
-                value={row.unit_price_syp}
+                value={formatDecimal(calculateRow(row).unitSyp, 4)}
                 readOnly
               />
-            </td>
+          </td>
 
-            <td>
-              {(
-                Number(row.quantity || 0) *
-                Number(row.unit_price_usd || 0)
-              ).toFixed(2)}
-            </td>
+<td>
+  {calculateRow(row).totalUsd.toFixed(2)}
+</td>
 
-            <td>
-              {(
-                Number(row.quantity || 0) *
-                Number(row.unit_price_syp || 0)
-              ).toFixed(2)}
-            </td>
-
+<td>
+  {calculateRow(row).totalSyp.toFixed(2)}
+</td>
             <td>
               <button
                 className="delete-btn"

@@ -3,7 +3,7 @@ import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 import AlertModal from "../components/common/AlertModal";
 import ConfirmModal from "../components/common/ConfirmModal";
-
+import { formatDecimal, toDecimal, MoneyDecimal } from "../numberUtils";
 function PurchaseReturnsPage() {
   const { i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -301,66 +301,70 @@ const prepareConfirmation = async (item) => {
       );
     }
 
-    const grossTotal = Number(
-      invoiceData.total_amount_usd
-    );
+    const financialValues = [
+  invoiceData.total_amount_usd,
+  invoiceData.net_total,
+  invoiceData.net_paid,
+  returnData.total_amount_usd,
+];
 
-    const netTotal = Number(invoiceData.net_total);
-    const netPaid = Number(invoiceData.net_paid);
+if (
+  financialValues.some(
+    (value) =>
+      value === null ||
+      value === undefined ||
+      formatDecimal(value, 2) === ""
+  )
+) {
+  throw new Error(
+    tr(
+      "تعذر تحميل الحسابات المالية للفاتورة.",
+      "Unable to load invoice financial data."
+    )
+  );
+}
 
-    const returnAmount = Number(
-      returnData.total_amount_usd
-    );
+const grossTotal = toDecimal(invoiceData.total_amount_usd);
+const netTotal = toDecimal(invoiceData.net_total);
+const netPaid = toDecimal(invoiceData.net_paid);
+const returnAmount = toDecimal(returnData.total_amount_usd);
 
-    if (
-      ![grossTotal, netTotal, netPaid, returnAmount]
-        .every(Number.isFinite)
-    ) {
-      throw new Error(
-        tr(
-          "تعذر تحميل الحسابات المالية للفاتورة.",
-          "Unable to load invoice financial data."
-        )
-      );
-    }
+const roundMoney = (value) =>
+  toDecimal(value).toDecimalPlaces(2);
 
-    const roundMoney = (value) =>
-      Math.round(value * 100) / 100;
+const netTotalAfter = roundMoney(
+  netTotal.minus(returnAmount)
+);
 
-    const netTotalAfter = roundMoney(
-      netTotal - returnAmount
-    );
+if (netTotalAfter.lt(0)) {
+  throw new Error(
+    "Total returns cannot exceed the invoice total."
+  );
+}
 
-    if (netTotalAfter < 0) {
-      throw new Error(
-        "Total returns cannot exceed the invoice total."
-      );
-    }
+const previousRefundable = MoneyDecimal.max(
+  0,
+  roundMoney(netPaid.minus(netTotal))
+);
 
-    const previousRefundable = Math.max(
-      0,
-      roundMoney(netPaid - netTotal)
-    );
+const refundableAfter = MoneyDecimal.max(
+  0,
+  roundMoney(netPaid.minus(netTotalAfter))
+);
 
-    const refundableAfter = Math.max(
-      0,
-      roundMoney(netPaid - netTotalAfter)
-    );
+const refundAmount = MoneyDecimal.max(
+  0,
+  roundMoney(refundableAfter.minus(previousRefundable))
+);
 
-    const refundAmount = Math.max(
-      0,
-      roundMoney(refundableAfter - previousRefundable)
-    );
+const netPaidAfter = roundMoney(
+  netPaid.minus(refundAmount)
+);
 
-    const netPaidAfter = roundMoney(
-      netPaid - refundAmount
-    );
-
-    const remainingAfter = Math.max(
-      0,
-      roundMoney(netTotalAfter - netPaidAfter)
-    );
-
+const remainingAfter = MoneyDecimal.max(
+  0,
+  roundMoney(netTotalAfter.minus(netPaidAfter))
+);
     const boxes = Array.isArray(boxesData)
       ? boxesData
       : boxesData.results || [];
@@ -437,8 +441,8 @@ const prepareConfirmation = async (item) => {
     );
 
     const actualRefund = (result.refunds || []).reduce(
-      (total, refund) => total + Number(refund.amount),
-      0
+      (total, refund) => total.plus(toDecimal(refund.amount)),
+      toDecimal(0)
     );
 
     setConfirmation(null);
@@ -556,8 +560,8 @@ const prepareConfirmation = async (item) => {
                             <td style={{ fontWeight: "bold", color: available > 0 ? "#15803d" : "#b91c1c" }}>
                               {available}
                             </td>
-                            <td>{item.unit_cost_usd}</td>
-                            <td>{item.unit_cost_syp}</td>
+                           <td>{formatDecimal(item.unit_cost_usd, 4)}</td>
+<td>{formatDecimal(item.unit_cost_syp, 4)}</td>
                             <td>
                               <input type="number" min="1" step="1" max={available}
                                 value={quantities[item.id] ?? ""}

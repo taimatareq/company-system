@@ -5,7 +5,7 @@ from inventory.models import Inventory
 from inventory.services import get_latest_quantity
 from .models import PurchaseInvoice, PurchaseInvoiceItem, PurchasePayment
 from finance.models import ExchangeRate
-
+from decimal import Decimal, ROUND_HALF_UP
 
 class PurchaseInvoiceItemInline(admin.TabularInline):
     model = PurchaseInvoiceItem
@@ -124,22 +124,57 @@ class PurchaseInvoiceAdmin(admin.ModelAdmin):
         super().save_related(request, form, formsets, change)
 
         invoice = form.instance
-        total_usd = 0
-        total_syp = 0
+
+        if invoice.is_applied:
+            return
+
+        total_usd = Decimal("0.00")
+        total_syp = Decimal("0.00")
 
         for invoice_item in invoice.items.all():
             invoice_item.unit_cost_syp = (
-                invoice_item.unit_cost_usd * invoice.exchange_rate_value
+                invoice_item.unit_cost_usd
+                * invoice.exchange_rate_value
+            ).quantize(
+                Decimal("0.0001"),
+                rounding=ROUND_HALF_UP
             )
-            invoice_item.save()
 
-            total_usd += invoice_item.quantity * invoice_item.unit_cost_usd
-            total_syp += invoice_item.quantity * invoice_item.unit_cost_syp
+            invoice_item.save(
+                update_fields=["unit_cost_syp"]
+            )
+
+            total_usd += (
+                invoice_item.quantity
+                * invoice_item.unit_cost_usd
+            )
+
+            total_syp += (
+                invoice_item.quantity
+                * invoice_item.unit_cost_syp
+            )
+
+        total_usd = total_usd.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
+        total_syp = total_syp.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
 
         invoice.total_amount_usd = total_usd
         invoice.total_amount_syp = total_syp
         invoice.total_amount = total_syp
-        invoice.save()
+
+        invoice.save(
+            update_fields=[
+                "total_amount_usd",
+                "total_amount_syp",
+                "total_amount",
+            ]
+        )
 
     def response_change(self, request, obj):
         if "_apply" in request.POST:

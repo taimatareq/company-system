@@ -8,6 +8,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^13.5.0",
+    "decimal.js": "^10.6.0",
     "i18next": "^26.3.1",
     "json-server": "^0.17.4",
     "react": "^19.2.5",

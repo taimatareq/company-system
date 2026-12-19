@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-{% load tz %}
+{% load tz purchase_numbers %}
 <html lang="{% if language == 'ar' %}ar{% else %}en{% endif %}"
       dir="{% if language == 'ar' %}rtl{% else %}ltr{% endif %}">
 <head>
@@ -146,17 +146,14 @@
   </thead>
 
   <tbody>
-    {% for return_item in sales_return.items.all %}
-      <tr>
-        <td>{{ return_item.invoice_item.item.name }}</td>
-        <td>{{ return_item.quantity|floatformat:2 }}</td>
-        <td>${{ return_item.unit_price_usd|floatformat:2 }}</td>
-        <td>
-          {% widthratio return_item.quantity 1 return_item.unit_price_usd as line_total %}
-          ${{ line_total }}
-        </td>
-      </tr>
-    {% endfor %}
+    {% for return_item in returned_items %}
+  <tr>
+    <td>{{ return_item.name }}</td>
+    <td>{{ return_item.quantity|floatformat:2 }}</td>
+    <td>${{ return_item.unit_price_usd|format_unit_cost }}</td>
+    <td>${{ return_item.line_total_usd|floatformat:2 }}</td>
+  </tr>
+{% endfor %}
   </tbody>
 </table>
 

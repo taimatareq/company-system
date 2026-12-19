@@ -66,8 +66,8 @@ class PurchaseInvoiceItem(models.Model):
     on_delete=models.PROTECT
     )
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
-    unit_cost_usd = models.DecimalField(max_digits=18, decimal_places=2)
-    unit_cost_syp = models.DecimalField(max_digits=18, decimal_places=2,default=0)
+    unit_cost_usd = models.DecimalField(max_digits=20, decimal_places=4)
+    unit_cost_syp = models.DecimalField(max_digits=20, decimal_places=4, default=0)
 
     @property
     def line_total_usd(self):

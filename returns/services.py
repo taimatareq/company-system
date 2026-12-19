@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum
@@ -176,7 +176,61 @@ def validate_return_items(invoice, return_items, return_type):
     return True
 
 
+def calculate_sales_return_totals(invoice, return_items):
+    previous_usd = Decimal("0.00")
+    previous_syp = Decimal("0.00")
 
+    confirmed_items = SalesReturnItem.objects.filter(
+        sales_return__invoice=invoice,
+        sales_return__status="confirmed"
+    ).select_related("invoice_item")
+
+    for item in confirmed_items:
+        previous_usd += (
+            item.quantity * item.invoice_item.unit_price_usd
+        )
+        previous_syp += (
+            item.quantity * item.invoice_item.unit_price_syp
+        )
+
+    current_usd = Decimal("0.00")
+    current_syp = Decimal("0.00")
+
+    for item in return_items:
+        current_usd += (
+            item.quantity * item.invoice_item.unit_price_usd
+        )
+        current_syp += (
+            item.quantity * item.invoice_item.unit_price_syp
+        )
+
+    previous_totals = invoice.returns.filter(
+        status="confirmed"
+    ).aggregate(
+        usd=Sum("total_amount_usd"),
+        syp=Sum("total_amount_syp")
+    )
+
+    total_usd = (
+        previous_usd + current_usd
+    ).quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    ) - (previous_totals["usd"] or Decimal("0.00"))
+
+    total_syp = (
+        previous_syp + current_syp
+    ).quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    ) - (previous_totals["syp"] or Decimal("0.00"))
+
+    if total_usd < 0 or total_syp < 0:
+        raise ValidationError(
+            "Invalid cumulative return totals."
+        )
+
+    return total_usd, total_syp    
 @transaction.atomic
 def confirm_sales_return(return_id, cash_box_id=None):
     """
@@ -222,22 +276,10 @@ def confirm_sales_return(return_id, cash_box_id=None):
         "sales",
     )
 
-    # Calculate return totals before changing stock.
-    total_usd = Decimal("0.00")
-    total_syp = Decimal("0.00")
-
-    for return_item in return_items:
-        invoice_item = return_item.invoice_item
-
-        total_usd += (
-            return_item.quantity
-            * invoice_item.unit_price_usd
-        )
-
-        total_syp += (
-            return_item.quantity
-            * invoice_item.unit_price_syp
-        )
+    total_usd, total_syp = calculate_sales_return_totals(
+        invoice,
+        return_items
+    )
 
     # Previous confirmed returns.
     previous_returns = (
@@ -269,7 +311,10 @@ def confirm_sales_return(return_id, cash_box_id=None):
     net_total = (
         invoice.total_amount_usd - total_returns_after
     )
-
+    if net_total < Decimal("0.00"):
+        raise ValidationError(
+            "Total returns cannot exceed the invoice total."
+        )
     # Total refund entitlement after this return.
     refundable_total = max(
         Decimal("0.00"),
@@ -378,7 +423,61 @@ def confirm_sales_return(return_id, cash_box_id=None):
 
     return sales_return
 
+def calculate_purchase_return_totals(invoice, return_items):
+    previous_usd = Decimal("0.00")
+    previous_syp = Decimal("0.00")
 
+    confirmed_items = PurchaseReturnItem.objects.filter(
+        purchase_return__invoice=invoice,
+        purchase_return__status="confirmed"
+    ).select_related("invoice_item")
+
+    for item in confirmed_items:
+        previous_usd += (
+            item.quantity * item.invoice_item.unit_cost_usd
+        )
+        previous_syp += (
+            item.quantity * item.invoice_item.unit_cost_syp
+        )
+
+    current_usd = Decimal("0.00")
+    current_syp = Decimal("0.00")
+
+    for item in return_items:
+        current_usd += (
+            item.quantity * item.invoice_item.unit_cost_usd
+        )
+        current_syp += (
+            item.quantity * item.invoice_item.unit_cost_syp
+        )
+
+    previous_totals = invoice.returns.filter(
+        status="confirmed"
+    ).aggregate(
+        usd=Sum("total_amount_usd"),
+        syp=Sum("total_amount_syp")
+    )
+
+    total_usd = (
+        previous_usd + current_usd
+    ).quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    ) - (previous_totals["usd"] or Decimal("0.00"))
+
+    total_syp = (
+        previous_syp + current_syp
+    ).quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    ) - (previous_totals["syp"] or Decimal("0.00"))
+
+    if total_usd < 0 or total_syp < 0:
+        raise ValidationError(
+            "Invalid cumulative return totals."
+        )
+
+    return total_usd, total_syp
 
 @transaction.atomic
 def confirm_purchase_return(return_id, cash_box_id=None):
@@ -428,22 +527,10 @@ def confirm_purchase_return(return_id, cash_box_id=None):
         "purchase",
     )
 
-    # Calculate return totals before modifying inventory.
-    total_usd = zero
-    total_syp = zero
-
-    for return_item in return_items:
-        invoice_item = return_item.invoice_item
-
-        total_usd += (
-            return_item.quantity
-            * invoice_item.unit_cost_usd
-        )
-
-        total_syp += (
-            return_item.quantity
-            * invoice_item.unit_cost_syp
-        )
+    total_usd, total_syp = calculate_purchase_return_totals(
+        invoice,
+        return_items
+    )
 
     # Current invoice financial balance.
     balance = get_purchase_invoice_balance(invoice)

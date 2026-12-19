@@ -12,8 +12,11 @@ from .models import (
     PurchaseReturn,
     PurchaseReturnItem,
 )
-from .services import get_available_return_quantity
-
+from .services import (
+    get_available_return_quantity,
+    calculate_purchase_return_totals,
+    calculate_sales_return_totals,
+)
 
 class SalesReturnItemSerializer(serializers.ModelSerializer):
     invoice_item = serializers.PrimaryKeyRelatedField(
@@ -236,12 +239,10 @@ class SalesReturnSerializer(BaseReturnSerializer):
         ]
     @staticmethod
     def update_totals(instance):
-        total_usd = Decimal("0.00")
-        total_syp = Decimal("0.00")
-
-        for return_item in instance.items.all():
-            total_usd += return_item.quantity * return_item.unit_price_usd
-            total_syp += return_item.quantity * return_item.unit_price_syp
+        total_usd, total_syp = calculate_sales_return_totals(
+            instance.invoice,
+            instance.items.all()
+        )
 
         instance.total_amount_usd = total_usd
         instance.total_amount_syp = total_syp
@@ -360,12 +361,10 @@ class PurchaseReturnSerializer(BaseReturnSerializer):
         ]
     @staticmethod
     def update_totals(instance):
-        total_usd = Decimal("0.00")
-        total_syp = Decimal("0.00")
-
-        for return_item in instance.items.all():
-            total_usd += return_item.quantity * return_item.unit_cost_usd
-            total_syp += return_item.quantity * return_item.unit_cost_syp
+        total_usd, total_syp = calculate_purchase_return_totals(
+            instance.invoice,
+            instance.items.all()
+        )
 
         instance.total_amount_usd = total_usd
         instance.total_amount_syp = total_syp

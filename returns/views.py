@@ -11,6 +11,7 @@ from django.shortcuts import render
 from rest_framework.exceptions import NotFound
 from .models import SalesReturnRefund, PurchaseReturnRefund
 from .models import SalesReturn, PurchaseReturn
+from decimal import Decimal, ROUND_HALF_UP
 from .serializers import (
     SalesReturnSerializer,
     PurchaseReturnSerializer,
@@ -18,8 +19,9 @@ from .serializers import (
 from .services import (
     confirm_sales_return,
     confirm_purchase_return,
+    calculate_purchase_return_totals,
+    calculate_sales_return_totals,
 )
-
 
 class BaseReturnViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
@@ -89,6 +91,26 @@ class SalesReturnViewSet(BaseReturnViewSet):
             .select_related("invoice", "created_by")
             .prefetch_related("items")
         )
+    def retrieve(self, request, *args, **kwargs):
+        sales_return = self.get_object()
+
+        if sales_return.status == "draft":
+            try:
+                total_usd, total_syp = (
+                    calculate_sales_return_totals(
+                        sales_return.invoice,
+                        sales_return.items.all()
+                    )
+                )
+            except DjangoValidationError as exc:
+                raise ValidationError(exc.messages)
+
+            sales_return.total_amount_usd = total_usd
+            sales_return.total_amount_syp = total_syp
+
+        serializer = self.get_serializer(sales_return)
+
+        return Response(serializer.data)
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):
         try:
@@ -147,12 +169,28 @@ class SalesReturnViewSet(BaseReturnViewSet):
 
         if language not in ("ar", "en"):
             language = "ar"
+            returned_items = []
 
+        for return_item in sales_return.items.select_related(
+            "invoice_item__item"
+        ).all():
+            returned_items.append({
+                "name": return_item.invoice_item.item.name,
+                "quantity": return_item.quantity,
+                "unit_price_usd": return_item.unit_price_usd,
+                "line_total_usd": (
+                    return_item.quantity * return_item.unit_price_usd
+                ).quantize(
+                    Decimal("0.01"),
+                    rounding=ROUND_HALF_UP
+                ),
+            })
         return render(
             request,
             "receipts/sales_return_refund_receipt.html",
             {
                 "sales_return": sales_return,
+                "returned_items": returned_items,
                 "invoice": sales_return.invoice,
                 "refunds": refunds,
                 "total_refunded": sum(
@@ -194,7 +232,26 @@ class PurchaseReturnViewSet(BaseReturnViewSet):
             .select_related("invoice", "created_by")
             .prefetch_related("items", "refunds")
         )
+    def retrieve(self, request, *args, **kwargs):
+        purchase_return = self.get_object()
 
+        if purchase_return.status == "draft":
+            try:
+                total_usd, total_syp = (
+                    calculate_purchase_return_totals(
+                        purchase_return.invoice,
+                        purchase_return.items.all()
+                    )
+                )
+            except DjangoValidationError as exc:
+                raise ValidationError(exc.messages)
+
+            purchase_return.total_amount_usd = total_usd
+            purchase_return.total_amount_syp = total_syp
+
+        serializer = self.get_serializer(purchase_return)
+
+        return Response(serializer.data)
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):
         try:

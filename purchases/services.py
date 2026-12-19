@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
 from branches.models import Branch
 from warehouses.models import Warehouse
@@ -147,6 +147,16 @@ class PurchaseService:
 
             total_usd += line_total_usd
             total_syp += line_total_syp
+
+        total_usd = total_usd.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
+        total_syp = total_syp.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
 
         invoice.total_amount_usd = total_usd
         invoice.total_amount_syp = total_syp

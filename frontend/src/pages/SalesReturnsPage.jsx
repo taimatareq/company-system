@@ -4,6 +4,7 @@ import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 import AlertModal from "../components/common/AlertModal";
 import ConfirmModal from "../components/common/ConfirmModal";
+import { formatDecimal, toDecimal, MoneyDecimal } from "../numberUtils";
 function SalesReturnsPage() {
   const { i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");
@@ -73,75 +74,74 @@ function SalesReturnsPage() {
       );
     }
 
-    const financialValues = [
-      invoiceData.total_amount_usd,
-      invoiceData.net_total,
-      invoiceData.net_paid,
-      returnData.total_amount_usd,
-    ];
+   const financialValues = [
+  invoiceData.total_amount_usd,
+  invoiceData.net_total,
+  invoiceData.net_paid,
+  returnData.total_amount_usd,
+];
 
-    if (
-      financialValues.some(
-        (value) =>
-          value === null ||
-          value === undefined ||
-          value === "" ||
-          !Number.isFinite(Number(value))
-      )
-    ) {
-      throw new Error(
-        tr(
-          "تعذر تحميل الحسابات المالية للفاتورة.",
-          "Unable to load invoice financial data."
-        )
-      );
-    }
+if (
+  financialValues.some(
+    (value) =>
+      value === null ||
+      value === undefined ||
+      formatDecimal(value, 2) === ""
+  )
+) {
+  throw new Error(
+    tr(
+      "تعذر تحميل الحسابات المالية للفاتورة.",
+      "Unable to load invoice financial data."
+    )
+  );
+}
 
-    const grossTotal = Number(
-      invoiceData.total_amount_usd
-    );
+const grossTotal = toDecimal(
+  invoiceData.total_amount_usd
+);
 
-    const netTotal = Number(invoiceData.net_total);
-    const netPaid = Number(invoiceData.net_paid);
+const netTotal = toDecimal(invoiceData.net_total);
+const netPaid = toDecimal(invoiceData.net_paid);
 
-    const returnAmount = Number(
-      returnData.total_amount_usd
-    );
+const returnAmount = toDecimal(
+  returnData.total_amount_usd
+);
 
-    const roundMoney = (value) =>
-      Math.round(value * 100) / 100;
+const roundMoney = (value) =>
+  toDecimal(value).toDecimalPlaces(2);
 
-    const netTotalAfter = roundMoney(
-      netTotal - returnAmount
-    );
+const netTotalAfter = roundMoney(
+  netTotal.minus(returnAmount)
+);
 
-    if (netTotalAfter < 0) {
-      throw new Error(
-        tr(
-          "لا يمكن أن تتجاوز قيمة المرتجع صافي الفاتورة.",
-          "Return amount cannot exceed net invoice total."
-        )
-      );
-    }
+if (netTotalAfter.lt(0)) {
+  throw new Error(
+    tr(
+      "لا يمكن أن تتجاوز قيمة المرتجع صافي الفاتورة.",
+      "Return amount cannot exceed net invoice total."
+    )
+  );
+}
 
-    const previousRefundable = Math.max(
-      0,
-      roundMoney(netPaid - netTotal)
-    );
+const previousRefundable = MoneyDecimal.max(
+  0,
+  roundMoney(netPaid.minus(netTotal))
+);
 
-    const refundAmount = Math.max(
-      0,
-      roundMoney(netPaid - netTotalAfter)
-    );
+const refundAmount = MoneyDecimal.max(
+  0,
+  roundMoney(netPaid.minus(netTotalAfter))
+);
 
-    const netPaidAfter = roundMoney(
-      netPaid - refundAmount
-    );
+const netPaidAfter = roundMoney(
+  netPaid.minus(refundAmount)
+);
 
-    const remainingAfter = Math.max(
-      0,
-      roundMoney(netTotalAfter - netPaidAfter)
-    );
+const remainingAfter = MoneyDecimal.max(
+  0,
+  roundMoney(netTotalAfter.minus(netPaidAfter))
+);
 
     const boxes = Array.isArray(boxesData)
       ? boxesData
@@ -157,7 +157,7 @@ function SalesReturnsPage() {
     setCashBoxes(availableBoxes);
 
     if (
-      refundAmount > 0 &&
+      refundAmount.gt(0) &&
       availableBoxes.length === 1
     ) {
       setSelectedCashBox(
@@ -447,7 +447,7 @@ useEffect(() => {
   if (saving || !confirmation) return;
 
   if (
-    confirmation.refundAmount > 0 &&
+    confirmation.refundAmount.gt(0) &&
     !cashBoxes.some(
       (box) => String(box.id) === String(selectedCashBox)
     )
@@ -477,7 +477,7 @@ useEffect(() => {
         },
         body: JSON.stringify({
           cash_box_id:
-            confirmation.refundAmount > 0
+            confirmation.refundAmount.gt(0)
               ? Number(selectedCashBox)
               : null,
         }),
@@ -485,10 +485,9 @@ useEffect(() => {
     );
 
     const actualRefund = (result.refunds || []).reduce(
-      (total, refund) => total + Number(refund.amount),
-      0
+      (total, refund) => total.plus(toDecimal(refund.amount)),
+      toDecimal(0)
     );
-
     setConfirmation(null);
     setSelectedCashBox("");
     setCashBoxes([]);
@@ -496,7 +495,7 @@ useEffect(() => {
     await loadReturns();
 
     setAlertMessage(
-      actualRefund > 0
+      actualRefund.gt(0)
         ? tr(
             `تم تأكيد المرتجع وتحديث المخزون وصرف مبلغ $${actualRefund.toFixed(2)} للعميل.`,
             `Return confirmed, inventory updated, and $${actualRefund.toFixed(2)} refunded to customer.`
@@ -720,9 +719,9 @@ useEffect(() => {
             {available}
           </td>
 
-          <td>{item.unit_price_usd}</td>
+          <td>{formatDecimal(item.unit_price_usd, 4)}</td>
 
-          <td>{item.unit_price_syp}</td>
+<td>{formatDecimal(item.unit_price_syp, 4)}</td>
 
           <td>
             <input
@@ -922,8 +921,8 @@ useEffect(() => {
                       : tr("مؤكد", "Confirmed")}
                   </td>
 
-                  <td>{item.total_amount_usd}</td>
-                  <td>{item.total_amount_syp}</td>
+                  <td>{toDecimal(item.total_amount_usd).toFixed(2)}</td>
+<td>{toDecimal(item.total_amount_syp).toFixed(2)}</td>
 
                  <td>
   {item.status === "draft" ? (
@@ -1056,7 +1055,7 @@ useEffect(() => {
 
       </div>
 
-      {confirmation.previousRefundable > 0 && (
+      {confirmation.previousRefundable.gt(0) && (
         <p style={{ color: "#b45309" }}>
           {tr(
             "يوجد مبلغ استرداد سابق غير مسوّى:",
@@ -1071,7 +1070,7 @@ useEffect(() => {
         </p>
       )}
 
-      {confirmation.refundAmount > 0 && (
+      {confirmation.refundAmount.gt(0) && (
         <div style={{ marginTop: 16 }}>
           <label htmlFor="sales-refund-cashbox">
             {tr(
@@ -1124,7 +1123,7 @@ useEffect(() => {
           onClick={() => confirmReturn(confirmation.id)}
           disabled={
             saving ||
-            (confirmation.refundAmount > 0 && !selectedCashBox)
+            (confirmation.refundAmount.gt(0) && !selectedCashBox)
           }
         >
           {saving

@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from rest_framework import serializers
 from django.db.models import Sum
 from django.db import transaction
@@ -9,12 +9,24 @@ from .models import (
     PurchasePayment,
 )
 from .services import get_purchase_invoice_balance
+class RoundedDecimalField(serializers.DecimalField):
+    def validate_precision(self, value):
+        try:
+            value = value.quantize(
+                Decimal("0.0001"),
+                rounding=ROUND_HALF_UP
+            )
+        except InvalidOperation:
+            raise serializers.ValidationError(
+                "Invalid decimal value or number is too large."
+            )
 
+        return super().validate_precision(value)
 class PurchaseInvoiceItemInputSerializer(serializers.Serializer):
     item = serializers.IntegerField()
     quantity = serializers.DecimalField(max_digits=10, decimal_places=2)
-    unit_cost_usd = serializers.DecimalField(max_digits=18, decimal_places=2)
-    unit_cost_syp = serializers.DecimalField(max_digits=18, decimal_places=2)
+    unit_cost_usd = RoundedDecimalField(max_digits=20, decimal_places=4)
+    unit_cost_syp = RoundedDecimalField(max_digits=20, decimal_places=4)
 
     def validate_quantity(self, value):
         if value <= 0:

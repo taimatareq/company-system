@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
-
+import { formatDecimal, toDecimal } from "../numberUtils";
 const API_URL = "http://127.0.0.1:8000/api";
 
 function PurchasesPage({ setPage }) {
@@ -229,8 +229,8 @@ const handleItemChange = (index, field, value) => {
       .then((data) => {
         updatedItems[index] = {
           ...updatedItems[index],
-          unit_cost_usd: data.unit_cost_usd || 0,
-          unit_cost_syp: data.unit_cost_syp || 0,
+          unit_cost_usd: formatDecimal(data.unit_cost_usd || 0),
+          unit_cost_syp: formatDecimal(data.unit_cost_syp || 0),
         };
 
         setInvoiceItems([...updatedItems]);
@@ -309,8 +309,8 @@ const handleItemChange = (index, field, value) => {
       const newRow = {
         item: String(scannedItem.id),
         quantity: "1",
-        unit_cost_usd: priceData.unit_cost_usd || 0,
-        unit_cost_syp: priceData.unit_cost_syp || 0,
+        unit_cost_usd: formatDecimal(priceData.unit_cost_usd || 0),
+        unit_cost_syp: formatDecimal(priceData.unit_cost_syp || 0),
       };
 
       // إذا في سطر فارغ استخدمه
@@ -371,8 +371,8 @@ if (!supplier) {
   return;
 }
 
-if (!exchangeRate) {
-  alert(t("please_select_exchange_rate"));
+if (!exchangeRate || !usdToSyp.gt(0)) {
+    alert(t("please_select_exchange_rate"));
   return;
 }
 if (
@@ -398,7 +398,9 @@ const invalidRow = invoiceItems.find(
   (row) =>
     !row.item ||
     Number(row.quantity) <= 0 ||
-    Number(row.unit_cost_usd) <= 0
+   !toDecimal(
+    formatDecimal(row.unit_cost_usd, 4) || 0
+  ).gt(0)
 );
 
 if (invalidRow) {
@@ -419,7 +421,9 @@ if (invalidRow) {
     (row) =>
       !row.item ||
       Number(row.quantity) <= 0 ||
-      Number(row.unit_cost_usd) <= 0
+      !toDecimal(
+        formatDecimal(row.unit_cost_usd, 4) || 0
+      ).gt(0)
   )
 ) {
   alert("Please add at least one valid item");
@@ -448,8 +452,8 @@ if (invalidRow) {
         return {
         item: Number(row.item),
         quantity: Number(row.quantity),
-        unit_cost_usd: Number(row.unit_cost_usd),
-        unit_cost_syp: Number(calculated.unitSyp),
+        unit_cost_usd: formatDecimal(calculated.unitUsd, 4),
+        unit_cost_syp: formatDecimal(calculated.unitSyp, 4),
         };
     }),
     };
@@ -485,36 +489,44 @@ if (invalidRow) {
 const selectedExchangeRate =
   exchangeRates.find(
     (rate) => String(rate.id) === String(exchangeRate)
-  ) || exchangeRates[0];
+  );
 
-const usdToSyp = Number(
+const usdToSyp = toDecimal(
   selectedExchangeRate?.usd_to_syp || 0
 );
-const calculateRow = (row) => {
-  const quantity = Number(row.quantity || 0);
-  const unitUsd = Number(row.unit_cost_usd || 0);
 
-  const unitSyp = usdToSyp
-    ? unitUsd * usdToSyp
-    : Number(row.unit_cost_syp || 0);
+const calculateRow = (row) => {
+  const quantity = toDecimal(row.quantity || 0);
+
+  const unitUsd = toDecimal(
+    formatDecimal(row.unit_cost_usd || 0, 4) || 0
+  );
+
+  const unitSyp = (
+    usdToSyp.gt(0)
+      ? unitUsd.times(usdToSyp)
+      : toDecimal(
+          formatDecimal(row.unit_cost_syp || 0, 4) || 0
+        )
+  ).toDecimalPlaces(4);
 
   return {
+    unitUsd,
     unitSyp,
-    totalUsd: quantity * unitUsd,
-    totalSyp: quantity * unitSyp,
+    totalUsd: quantity.times(unitUsd),
+    totalSyp: quantity.times(unitSyp),
   };
 };
 
 const invoiceTotalUsd = invoiceItems.reduce(
-  (total, row) => total + calculateRow(row).totalUsd,
-  0
+  (total, row) => total.plus(calculateRow(row).totalUsd),
+  toDecimal(0)
 );
 
 const invoiceTotalSyp = invoiceItems.reduce(
-  (total, row) => total + calculateRow(row).totalSyp,
-  0
-);
-const handleAddExchangeRate = async () => {
+  (total, row) => total.plus(calculateRow(row).totalSyp),
+  toDecimal(0)
+);const handleAddExchangeRate = async () => {
 
 
   try {
@@ -882,8 +894,17 @@ const handleAddItem = async () => {
 
       <td>
         <input
-          type="number"
-          value={row.unit_cost_usd}
+  type="number"
+  step="any"
+  min="0"
+  value={row.unit_cost_usd}
+  onBlur={(e) =>
+    handleItemChange(
+      index,
+      "unit_cost_usd",
+      formatDecimal(e.target.value, 4)
+    )
+  }
           onChange={(e) =>
             handleItemChange(
               index,
@@ -897,7 +918,7 @@ const handleAddItem = async () => {
       <td>
         <input
           type="number"
-          value={calculateRow(row).unitSyp.toFixed(2)}
+value={formatDecimal(calculateRow(row).unitSyp, 4)}
           readOnly
         />
       </td>

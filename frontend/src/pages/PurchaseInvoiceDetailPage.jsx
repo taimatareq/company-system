@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
-
+import { formatDecimal, toDecimal } from "../numberUtils";
 const API_URL = "http://127.0.0.1:8000/api";
 
 function PurchaseInvoiceDetailPage({ invoiceId, setPage }) {
@@ -98,10 +98,10 @@ function PurchaseInvoiceDetailPage({ invoiceId, setPage }) {
             <tr key={item.id}>
               <td>{item.item}</td>
               <td>{item.quantity}</td>
-              <td>{item.unit_cost_usd}</td>
-              <td>{item.unit_cost_syp}</td>
-              <td>{item.total_usd}</td>
-              <td>{item.total_syp}</td>
+              <td>{formatDecimal(item.unit_cost_usd, 4)}</td>
+<td>{formatDecimal(item.unit_cost_syp, 4)}</td>
+              <td>{toDecimal(item.total_usd).toFixed(2)}</td>
+<td>{toDecimal(item.total_syp).toFixed(2)}</td>
             </tr>
           ))}
         </tbody>
@@ -110,13 +110,11 @@ function PurchaseInvoiceDetailPage({ invoiceId, setPage }) {
       <div className="invoice-totals">
         <div>
           <span>{t("total_usd")}</span>
-          <strong>${invoice.total_amount_usd}</strong>
-        </div>
+<strong>${toDecimal(invoice.total_amount_usd).toFixed(2)}</strong>        </div>
 
         <div>
           <span>{t("total_syp")}</span>
-          <strong>{invoice.total_amount_syp} SYP</strong>
-        </div>
+<strong>{toDecimal(invoice.total_amount_syp).toFixed(2)} SYP</strong>        </div>
       </div>
     </div>
 

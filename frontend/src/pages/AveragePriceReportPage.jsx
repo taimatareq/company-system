@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "../api";
-
+import { formatDecimal } from "../numberUtils";
 function AveragePriceReportPage({ setPage }) {
   const { t } = useTranslation();
 
@@ -370,25 +370,25 @@ colSpan={9}          style={{
           <td>
             {row.average_price_usd == null
               ? "—"
-              : `$${formatNumber(row.average_price_usd)}`}
+              : `$${formatDecimal(row.average_price_usd, 4)}`}
           </td>
 
           <td>
             {row.average_price_syp == null
               ? "—"
-              : `${formatNumber(row.average_price_syp)} SYP`}
+              : `${formatDecimal(row.average_price_syp, 4)} SYP`}
           </td>
 
           <td>
             {row.min_price_usd == null
               ? "—"
-              : `$${formatNumber(row.min_price_usd)}`}
+              : `$${formatDecimal(row.min_price_usd, 4)}`}
           </td>
 
           <td>
             {row.max_price_usd == null
               ? "—"
-              : `$${formatNumber(row.max_price_usd)}`}
+              : `$${formatDecimal(row.max_price_usd, 4)}`}
           </td>
 
           <td>{row.invoice_count}</td>
