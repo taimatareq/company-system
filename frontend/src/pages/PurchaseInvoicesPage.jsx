@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
+import { invoiceStatusKey } from "../invoiceStatus";
 const API_URL = "http://127.0.0.1:8000/api";
 function PurchaseInvoicesPage({setPage,setSelectedPurchaseInvoice,}) {
 const { t } = useTranslation();
@@ -185,7 +186,7 @@ const currentInvoices =
                 {new Date(invoice.invoice_date).toLocaleDateString()}
               </td>
 
-              <td>{t(invoice.status)}</td>
+              <td>{t(invoiceStatusKey(invoice))}</td>
               <td>{t(invoice.payment_type)}</td>
               <td>${invoice.total_amount_usd}</td>
               <td>{invoice.total_amount_syp}</td>

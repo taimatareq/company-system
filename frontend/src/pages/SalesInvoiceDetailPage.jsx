@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { formatDecimal, toDecimal } from "../numberUtils";
 import { useTranslation } from "react-i18next";
+import { invoiceStatusKey } from "../invoiceStatus";
 const API_URL = "http://127.0.0.1:8000/api";
 
 function SalesInvoiceDetailPage({ invoiceId, setPage }) {
@@ -92,7 +93,7 @@ if (!invoice) {
 
         <p>
           <strong>{t("status")}:</strong>{" "}
-          {t(invoice.status)}
+          {t(invoiceStatusKey(invoice))}
         </p>
       </div>
     </div>
