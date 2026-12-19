@@ -169,7 +169,8 @@ class SalesReturnViewSet(BaseReturnViewSet):
 
         if language not in ("ar", "en"):
             language = "ar"
-            returned_items = []
+
+        returned_items = []
 
         for return_item in sales_return.items.select_related(
             "invoice_item__item"
