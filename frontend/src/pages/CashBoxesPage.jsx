@@ -1,3 +1,4 @@
+import { withSystemFonts } from "../receiptFonts";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -373,7 +374,7 @@ const handleTransactionClick = async (description) => {
       const html = await response.text();
 
       printWindow.document.open();
-      printWindow.document.write(html);
+      printWindow.document.write(withSystemFonts(html));
       printWindow.document.close();
 
     } catch (error) {
@@ -417,7 +418,7 @@ if (description.startsWith("Sales return refund #")) {
     const html = await response.text();
 
     printWindow.document.open();
-    printWindow.document.write(html);
+    printWindow.document.write(withSystemFonts(html));
     printWindow.document.close();
   } catch (error) {
     console.error("Refund receipt error:", error);
@@ -464,7 +465,7 @@ if (description.startsWith("Purchase return refund #")) {
     const html = await response.text();
 
     printWindow.document.open();
-    printWindow.document.write(html);
+    printWindow.document.write(withSystemFonts(html));
     printWindow.document.close();
 
   } catch (error) {
@@ -516,7 +517,7 @@ if (cashPurchaseMatch) {
     const html = await response.text();
 
     receiptWindow.document.open();
-    receiptWindow.document.write(html);
+    receiptWindow.document.write(withSystemFonts(html));
     receiptWindow.document.close();
 
   } catch (error) {
@@ -569,7 +570,7 @@ if (description.startsWith("purchase_payment:")) {
     const html = await response.text();
 
     printWindow.document.open();
-    printWindow.document.write(html);
+    printWindow.document.write(withSystemFonts(html));
     printWindow.document.close();
 
   } catch (error) {
@@ -613,7 +614,7 @@ if (description.startsWith("purchase_payment:")) {
       const html = await response.text();
 
       printWindow.document.open();
-      printWindow.document.write(html);
+      printWindow.document.write(withSystemFonts(html));
       printWindow.document.close();
     } catch (error) {
       console.error("Receipt error:", error);
@@ -660,7 +661,7 @@ if (description.startsWith("purchase_payment:")) {
       const html = await response.text();
 
       printWindow.document.open();
-      printWindow.document.write(html);
+      printWindow.document.write(withSystemFonts(html));
       printWindow.document.close();
 
     } catch (error) {

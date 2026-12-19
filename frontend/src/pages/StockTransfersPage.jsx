@@ -1,3 +1,4 @@
+import { withSystemFonts } from "../receiptFonts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "../api";
@@ -303,7 +304,7 @@ function StockTransfersPage({ setPage }) {
       }
 
 
-      printWindow.document.write(
+      printWindow.document.write(withSystemFonts(
         `
         <html>
           <head>
@@ -331,7 +332,7 @@ function StockTransfersPage({ setPage }) {
           </body>
         </html>
         `
-      );
+      ));
 
       printWindow.document.close();
 
@@ -903,7 +904,7 @@ function StockTransfersPage({ setPage }) {
         printWindow.document.open();
 
         printWindow.document.write(
-          html
+          withSystemFonts(html)
         );
 
         printWindow.document.close();

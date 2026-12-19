@@ -1,3 +1,4 @@
+import { withSystemFonts } from "../receiptFonts";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -309,7 +310,7 @@ const handleAlertClose = async () => {
       const html = await response.text();
 
       printWindow.document.open();
-      printWindow.document.write(html);
+      printWindow.document.write(withSystemFonts(html));
       printWindow.document.close();
 
     } catch (error) {
