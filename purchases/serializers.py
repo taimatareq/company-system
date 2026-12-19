@@ -26,7 +26,21 @@ class PurchaseInvoiceItemInputSerializer(serializers.Serializer):
     item = serializers.IntegerField()
     quantity = serializers.DecimalField(max_digits=10, decimal_places=2)
     unit_cost_usd = RoundedDecimalField(max_digits=20, decimal_places=4)
-    unit_cost_syp = RoundedDecimalField(max_digits=20, decimal_places=4)
+    # Accepted for backward compatibility but ignored: the service
+    # derives the SYP cost from the USD cost and the invoice rate.
+    unit_cost_syp = RoundedDecimalField(
+        max_digits=20,
+        decimal_places=4,
+        required=False,
+        allow_null=True,
+    )
+
+    def validate_unit_cost_usd(self, value):
+        if value < 0:
+            raise serializers.ValidationError(
+                "USD unit cost cannot be negative."
+            )
+        return value
 
     def validate_quantity(self, value):
         if value <= 0:
@@ -59,7 +73,7 @@ class PurchaseInvoiceCreateSerializer(serializers.Serializer):
         default="unpaid"
     )
     exchange_rate = serializers.IntegerField(required=False, allow_null=True)
-    items = PurchaseInvoiceItemInputSerializer(many=True)
+    items = PurchaseInvoiceItemInputSerializer(many=True, allow_empty=False)
 
     def validate(self, data):
         payment_type = data.get("payment_type")

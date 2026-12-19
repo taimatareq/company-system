@@ -13,6 +13,10 @@ from inventory.services import get_latest_quantity
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
 from rest_framework.exceptions import PermissionDenied
+
+UNIT_SCALE = Decimal("0.0001")
+
+
 class PurchaseService:
     @staticmethod
     @transaction.atomic
@@ -53,16 +57,24 @@ class PurchaseService:
             organization=membership.organization
         )
 
-        exchange_rate_obj = None
-        exchange_rate_value = Decimal("0.00")
-
         if validated_data.get("exchange_rate"):
-             exchange_rate_obj = ExchangeRate.objects.get(pk=validated_data["exchange_rate"])
-        else:
-             exchange_rate_obj = ExchangeRate.objects.order_by("-rate_date").first()
+            exchange_rate_obj = ExchangeRate.objects.filter(
+                pk=validated_data["exchange_rate"]
+            ).first()
 
-        if exchange_rate_obj:
-            exchange_rate_value = exchange_rate_obj.usd_to_syp
+            if exchange_rate_obj is None:
+                raise ValidationError({
+                    "exchange_rate": "Exchange rate does not exist."
+                })
+        else:
+            exchange_rate_obj = ExchangeRate.objects.order_by("-rate_date").first()
+
+            if exchange_rate_obj is None:
+                raise ValidationError({
+                    "exchange_rate": "Exchange rate is required."
+                })
+
+        exchange_rate_value = exchange_rate_obj.usd_to_syp
         payment_type = validated_data["payment_type"]
         cash_box = None
 
@@ -117,8 +129,19 @@ class PurchaseService:
                 organization=membership.organization
             )
             quantity = item_data["quantity"]
-            unit_cost_usd = item_data["unit_cost_usd"]
-            unit_cost_syp = item_data["unit_cost_syp"]
+            unit_cost_usd = item_data["unit_cost_usd"].quantize(
+                UNIT_SCALE,
+                rounding=ROUND_HALF_UP
+            )
+
+            # SYP unit cost is always derived on the server from the
+            # USD cost and the invoice rate; client SYP is ignored.
+            unit_cost_syp = (
+                unit_cost_usd * exchange_rate_value
+            ).quantize(
+                UNIT_SCALE,
+                rounding=ROUND_HALF_UP
+            )
 
             line_total_usd = quantity * unit_cost_usd
             line_total_syp = quantity * unit_cost_syp
