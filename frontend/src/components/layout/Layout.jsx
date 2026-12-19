@@ -25,25 +25,16 @@ useEffect(() => {
       console.log(error);
     });
 }, []);
+  const toggleLanguage = () => {
+    const lang = i18n.language === "ar" ? "en" : "ar";
+    i18n.changeLanguage(lang);
+    localStorage.setItem("lang", lang);
+    document.body.dir = lang === "ar" ? "rtl" : "ltr";
+  };
+
     return (
     
     <div className="app">
-        <button
-    type="button"
-   className={`app-language-btn ${i18n.language === "ar" ? "arabic" : "english"}`}
-    onClick={() => {
-      const lang =
-        i18n.language === "ar" ? "en" : "ar";
-
-      i18n.changeLanguage(lang);
-      localStorage.setItem("lang", lang);
-
-      document.body.dir =
-        lang === "ar" ? "rtl" : "ltr";
-    }}
-  >
-    {i18n.language === "ar" ? "EN" : "AR"}
-  </button>
       
       <aside className="sidebar">
       
@@ -484,9 +475,19 @@ setPage(
 </div>
 </div>
 
-      <button className="logout-btn" onClick={onLogout}>
-  {t("logout")}
-</button>
+      <div className="sidebar-footer">
+        <button
+          type="button"
+          className="sidebar-lang-btn"
+          onClick={toggleLanguage}
+          title={i18n.language === "ar" ? "English" : "العربية"}
+        >
+          {i18n.language === "ar" ? "EN" : "AR"}
+        </button>
+        <button className="logout-btn" onClick={onLogout}>
+          {t("logout")}
+        </button>
+      </div>
       </aside>
 
       <main className="main">{children}</main>

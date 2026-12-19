@@ -1,14 +1,24 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FaLock, FaUser } from "react-icons/fa";
+import {
+  FaBoxes,
+  FaChartLine,
+  FaCheckCircle,
+  FaFileInvoiceDollar,
+  FaLock,
+  FaUser,
+} from "react-icons/fa";
 
-import loginBackground from "../assets/login-background.png";
 import emesaLogo from "../assets/emesa-log.png";
 
 import toast from "react-hot-toast";
 import { GoogleLogin } from "@react-oauth/google";
 
 const API_URL = "http://127.0.0.1:8000/api";
+
+// Google sign-in is disabled for the current single-company client.
+// Keep the code for a future SaaS release; set to true to show it.
+const GOOGLE_LOGIN_ENABLED = false;
 
 function LoginPage({ onLogin }) {
   const { t, i18n } = useTranslation();
@@ -184,11 +194,100 @@ function LoginPage({ onLogin }) {
   return (
     <div
       className="login-page"
-      style={{
-        backgroundImage:
-          `url(${loginBackground})`,
-      }}
+      dir={isArabic ? "rtl" : "ltr"}
     >
+      {/* ANIMATED BACKGROUND */}
+
+      <div className="login-aurora" aria-hidden="true">
+        <span className="login-blob login-blob-1" />
+        <span className="login-blob login-blob-2" />
+        <span className="login-blob login-blob-3" />
+        <span className="login-blob login-blob-4" />
+      </div>
+
+      {/* PRODUCT PREVIEW (decorative) */}
+
+      <section className="login-stage">
+        <div className="login-stage-header">
+          <div className="login-stage-logo">
+            <img src={emesaLogo} alt="EMESA BUSINESS" />
+          </div>
+
+          <p className="login-stage-name">
+            EMESA BUSINESS
+          </p>
+        </div>
+
+        <div className="login-stage-copy">
+          <h2 className="login-stage-title">
+            {t("login_showcase_title")}
+          </h2>
+
+          <p className="login-stage-subtitle">
+            {t("login_showcase_subtitle")}
+          </p>
+        </div>
+
+        <div className="login-preview" aria-hidden="true">
+          <div className="login-glass login-glass-sales">
+            <div className="login-glass-head">
+              <span className="login-glass-icon">
+                <FaChartLine />
+              </span>
+              <span>{t("login_preview_sales")}</span>
+            </div>
+
+            <div className="login-glass-value">
+              <strong>$12,480</strong>
+              <span className="login-glass-trend">+18%</span>
+            </div>
+
+            <div className="login-bars">
+              <span style={{ "--h": "38%" }} />
+              <span style={{ "--h": "55%" }} />
+              <span style={{ "--h": "46%" }} />
+              <span style={{ "--h": "70%" }} />
+              <span style={{ "--h": "62%" }} />
+              <span style={{ "--h": "84%" }} />
+              <span style={{ "--h": "100%" }} />
+            </div>
+          </div>
+
+          <div className="login-glass login-glass-invoice">
+            <div className="login-glass-head">
+              <span className="login-glass-icon">
+                <FaFileInvoiceDollar />
+              </span>
+              <span>{t("login_preview_invoice")}</span>
+            </div>
+
+            <div className="login-invoice-row">
+              <span className="login-invoice-number">SI-0124</span>
+              <strong>$92.41</strong>
+            </div>
+
+            <span className="login-badge">
+              <FaCheckCircle />
+              {t("login_preview_paid")}
+            </span>
+          </div>
+
+          <div className="login-glass login-glass-stock">
+            <span className="login-glass-icon login-glass-icon-warn">
+              <FaBoxes />
+            </span>
+
+            <div>
+              <strong>{t("login_preview_stock")}</strong>
+              <p>{t("login_preview_stock_detail")}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FORM PANEL */}
+
+      <main className="login-form-panel">
       {/* LANGUAGE */}
 
       <button
@@ -281,27 +380,32 @@ function LoginPage({ onLogin }) {
             : t("login")}
         </button>
 
-        {/* OR */}
+        {GOOGLE_LOGIN_ENABLED && (
+          <>
+            {/* OR */}
 
-        <div className="login-divider">
-          <span>{t("or")}</span>
-        </div>
+            <div className="login-divider">
+              <span>{t("or")}</span>
+            </div>
 
-        {/* GOOGLE LOGIN */}
+            {/* GOOGLE LOGIN */}
 
-        <GoogleLogin
-          onSuccess={handleGoogleLogin}
-          onError={() => {
-            console.log(
-              "GOOGLE LOGIN ERROR"
-            );
+            <GoogleLogin
+              onSuccess={handleGoogleLogin}
+              onError={() => {
+                console.log(
+                  "GOOGLE LOGIN ERROR"
+                );
 
-            toast.error(
-              t("google_login_failed")
-            );
-          }}
-        />
+                toast.error(
+                  t("google_login_failed")
+                );
+              }}
+            />
+          </>
+        )}
       </form>
+      </main>
     </div>
   );
 }

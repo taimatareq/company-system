@@ -1,0 +1,483 @@
+/* =====================================================================
+   EMESA BRAND THEME
+   ---------------------------------------------------------------------
+   Visual identity taken from emesaanalytica.com:
+   warm "paper" background, ink text, teal accent, small gold details,
+   thin lines, near-square corners, flat surfaces.
+
+   Loaded after app.css, so it overrides the shared components only.
+   Page-specific rules in app.css keep working. Fonts are self-hosted
+   (@fontsource) so the local client install works offline.
+   ===================================================================== */
+
+:root {
+  /* Brand palette */
+  --emesa-paper: #f3f4f0;
+  --emesa-paper-2: #eaebe4;
+  --emesa-ink: #10151f;
+  --emesa-ink-2: #1b2230;
+  --emesa-teal: #0e7885;
+  --emesa-teal-deep: #026974;
+  --emesa-teal-soft: rgba(14, 120, 133, 0.08);
+  --emesa-gold: #c98a2c;
+  --emesa-line: #d7d8cf;
+  --emesa-line-soft: #e4e5de;
+  --emesa-muted: #5b6259;
+  --emesa-white: #ffffff;
+  --emesa-danger: #b42318;
+
+  /* Typography (Arabic glyphs fall back to Tajawal automatically) */
+  --emesa-font-body: "Inter", "Tajawal", system-ui, sans-serif;
+  --emesa-font-display: "Space Grotesk", "Tajawal", system-ui, sans-serif;
+  --emesa-font-mono: "JetBrains Mono", "Tajawal", ui-monospace, monospace;
+
+  /* Shape */
+  --emesa-radius-sm: 2px;
+  --emesa-radius: 4px;
+  --emesa-radius-lg: 6px;
+  --emesa-focus-ring: 0 0 0 3px rgba(14, 120, 133, 0.14);
+
+  /* Legacy variables used across app.css, mapped to the brand */
+  --primary: var(--emesa-teal);
+  --primary-hover: var(--emesa-teal-deep);
+  --primary-light: #3f9aa5;
+  --emesa-surface: var(--emesa-white);
+  --emesa-background: var(--emesa-paper);
+  --emesa-border: var(--emesa-line);
+  --emesa-text: var(--emesa-ink);
+}
+
+/* ---------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------- */
+
+body {
+  background: var(--emesa-paper);
+  color: var(--emesa-ink);
+  font-family: var(--emesa-font-body);
+}
+
+/* Form controls don't inherit the page font by default */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+.main {
+  background: var(--emesa-paper);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--emesa-font-display);
+  color: var(--emesa-ink);
+}
+
+::selection {
+  background: rgba(14, 120, 133, 0.18);
+}
+
+:focus-visible {
+  outline: 2px solid var(--emesa-teal);
+  outline-offset: 2px;
+}
+
+/* Small mono label with a gold dash, as on the website ("—— OUR MISSION").
+   Opt-in utility for upcoming page redesigns. */
+.emesa-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  font-family: var(--emesa-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--emesa-teal);
+}
+
+.emesa-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--emesa-gold);
+}
+
+/* ---------------------------------------------------------------------
+   Page header
+   --------------------------------------------------------------------- */
+
+.page-title {
+  font-family: var(--emesa-font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--emesa-ink);
+}
+
+.page-subtitle {
+  color: var(--emesa-muted);
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------------------
+   Cards
+   --------------------------------------------------------------------- */
+
+.card,
+.dashboard-card,
+.stat-card,
+.dashboard-panel,
+.balance-info-card {
+  background: var(--emesa-white);
+  border: 1px solid var(--emesa-line);
+  border-radius: var(--emesa-radius);
+  box-shadow: none;
+}
+
+.card:hover,
+.dashboard-card:hover,
+.stat-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: #c4c6bb;
+}
+
+.card h2,
+.dashboard-card h3 {
+  font-family: var(--emesa-font-display);
+  color: var(--emesa-ink);
+}
+
+.dashboard-card h3 {
+  color: var(--emesa-muted);
+  font-weight: 500;
+}
+
+.dashboard-card strong,
+.dashboard-kpi-value {
+  font-family: var(--emesa-font-display);
+  color: var(--emesa-teal);
+}
+
+/* ---------------------------------------------------------------------
+   Buttons
+   Primary = ink (like "Get Started"), secondary = outlined.
+   --------------------------------------------------------------------- */
+
+.add-btn,
+.save-btn,
+.create-user-btn,
+.modal-btn.primary,
+.print-invoice-btn,
+.add-rate-btn,
+.pagination button,
+.form-actions .save-btn,
+.damage-modal .save-btn {
+  background: var(--emesa-ink) !important;
+  border: 1px solid var(--emesa-ink) !important;
+  border-radius: var(--emesa-radius-sm) !important;
+  color: var(--emesa-white) !important;
+  font-family: inherit;
+  font-weight: 600;
+  box-shadow: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.add-btn:hover,
+.save-btn:hover:not(:disabled),
+.create-user-btn:hover,
+.modal-btn.primary:hover:not(:disabled),
+.print-invoice-btn:hover,
+.add-rate-btn:hover,
+.pagination button:hover:not(:disabled),
+.form-actions .save-btn:hover:not(:disabled),
+.damage-modal .save-btn:hover:not(:disabled) {
+  background: var(--emesa-teal-deep) !important;
+  border-color: var(--emesa-teal-deep) !important;
+  transform: none;
+  opacity: 1;
+}
+
+.pagination button:disabled {
+  background: var(--emesa-line) !important;
+  border-color: var(--emesa-line) !important;
+  color: var(--emesa-muted) !important;
+}
+
+.secondary-btn,
+.modal-btn.secondary,
+.cancel-btn,
+.back-btn,
+.clear-filters-btn,
+.form-actions .cancel-btn,
+.damage-modal .cancel-btn,
+.pay-full-btn {
+  background: transparent !important;
+  border: 1px solid var(--emesa-line) !important;
+  border-radius: var(--emesa-radius-sm) !important;
+  color: var(--emesa-ink) !important;
+  font-family: inherit;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.secondary-btn:hover,
+.modal-btn.secondary:hover,
+.cancel-btn:hover,
+.back-btn:hover,
+.clear-filters-btn:hover,
+.form-actions .cancel-btn:hover,
+.damage-modal .cancel-btn:hover,
+.pay-full-btn:hover:not(:disabled) {
+  background: var(--emesa-paper-2) !important;
+  border-color: #c4c6bb !important;
+  transform: none;
+}
+
+/* Row actions inside tables */
+.edit-btn {
+  background: var(--emesa-teal-soft) !important;
+  border: 1px solid rgba(14, 120, 133, 0.25) !important;
+  border-radius: var(--emesa-radius-sm) !important;
+  color: var(--emesa-teal-deep) !important;
+}
+
+.edit-btn:hover {
+  background: var(--emesa-teal) !important;
+  border-color: var(--emesa-teal) !important;
+  color: var(--emesa-white) !important;
+}
+
+.delete-btn,
+.modal-btn.danger {
+  border-radius: var(--emesa-radius-sm) !important;
+}
+
+/* Filter chips */
+.filter-btn {
+  border: 1px solid var(--emesa-line);
+  border-radius: var(--emesa-radius-sm);
+  background: var(--emesa-white);
+  color: var(--emesa-ink);
+}
+
+.filter-btn:hover {
+  border-color: #c4c6bb;
+  background: var(--emesa-paper-2);
+}
+
+.filter-btn.active {
+  background: var(--emesa-ink);
+  border-color: var(--emesa-ink);
+  color: var(--emesa-white);
+}
+
+/* ---------------------------------------------------------------------
+   Inputs
+   --------------------------------------------------------------------- */
+
+.form-group input,
+.form-group select,
+.form-group textarea,
+.modal-content input,
+.modal-content select,
+.modal-content textarea,
+.filters-container input,
+.filters-container select,
+.filter-select,
+.user-form-group input,
+.user-form-group select,
+input[type="date"],
+input[type="datetime-local"] {
+  background-color: var(--emesa-white);
+  border: 1px solid var(--emesa-line);
+  border-radius: var(--emesa-radius-sm);
+  color: var(--emesa-ink);
+  font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus,
+.modal-content input:focus,
+.modal-content select:focus,
+.modal-content textarea:focus,
+.filters-container input:focus,
+.filters-container select:focus,
+.filter-select:focus,
+.user-form-group input:focus,
+.user-form-group select:focus,
+input[type="date"]:focus,
+input[type="datetime-local"]:focus {
+  outline: none;
+  border-color: var(--emesa-teal);
+  box-shadow: var(--emesa-focus-ring);
+}
+
+.form-group label,
+.user-form-group label {
+  color: var(--emesa-ink-2);
+}
+
+.search-box {
+  background: var(--emesa-white);
+  border: 1px solid var(--emesa-line);
+  border-radius: var(--emesa-radius-sm);
+}
+
+.search-box:focus-within {
+  border-color: var(--emesa-teal);
+  box-shadow: var(--emesa-focus-ring);
+}
+
+/* ---------------------------------------------------------------------
+   Tables
+   --------------------------------------------------------------------- */
+
+table {
+  background: var(--emesa-white);
+  border-radius: var(--emesa-radius);
+}
+
+thead {
+  background: var(--emesa-paper-2);
+}
+
+th {
+  font-family: var(--emesa-font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--emesa-muted);
+}
+
+td {
+  border-top: 1px solid var(--emesa-line-soft);
+  color: var(--emesa-ink);
+}
+
+table tbody tr:hover {
+  background: #f8f8f4;
+}
+
+/* ---------------------------------------------------------------------
+   Modals
+   --------------------------------------------------------------------- */
+
+.modal-overlay,
+.user-modal-overlay {
+  background: rgba(16, 21, 31, 0.55);
+}
+
+.modal-content,
+.user-modal,
+.sales-return-modal,
+.damage-modal,
+.success-modal,
+.delete-confirm-modal {
+  background: var(--emesa-white);
+  border: 1px solid var(--emesa-line);
+  border-radius: var(--emesa-radius-lg);
+  box-shadow: 0 24px 60px rgba(16, 21, 31, 0.22);
+}
+
+.modal-content h3 {
+  font-family: var(--emesa-font-display);
+  color: var(--emesa-ink);
+}
+
+/* ---------------------------------------------------------------------
+   Misc
+   --------------------------------------------------------------------- */
+
+.empty-state,
+.loading-state {
+  color: var(--emesa-muted);
+}
+
+.lang-switch input:checked + .lang-slider {
+  background: var(--emesa-teal);
+}
+
+/* ---------------------------------------------------------------------
+   Sidebar: light-glass brand mark + footer (language + logout)
+   --------------------------------------------------------------------- */
+
+.sidebar .sidebar-header {
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.sidebar .logo,
+.sidebar .sidebar-header .logo {
+  width: 100%;
+  margin: 0;
+  padding: 14px 12px;
+  box-sizing: border-box;
+  text-align: center;
+  font-family: var(--emesa-font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: #ffffff;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: var(--emesa-radius-lg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 24px rgba(0, 0, 0, 0.12);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.18);
+  direction: ltr;
+}
+
+.sidebar-footer {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 15px;
+  flex-shrink: 0;
+}
+
+.sidebar-footer .logout-btn {
+  flex: 1;
+  margin-top: 0;
+}
+
+.sidebar-lang-btn {
+  flex: 0 0 auto;
+  min-width: 52px;
+  padding: 0 12px;
+  font-family: var(--emesa-font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  border-radius: var(--emesa-radius);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.sidebar-lang-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.sidebar-lang-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}

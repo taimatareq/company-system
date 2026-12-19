@@ -10,6 +10,23 @@ import PurchaseInvoicesPage from "./pages/PurchaseInvoicesPage.jsx";
 import { apiFetch } from "./api";
 import { Toaster } from "react-hot-toast";
 import "./styles/app.css";
+
+// Brand fonts (self-hosted, work offline)
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/600.css";
+import "@fontsource/space-grotesk/700.css";
+import "@fontsource/tajawal/400.css";
+import "@fontsource/tajawal/500.css";
+import "@fontsource/tajawal/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
+
+// EMESA brand theme: must stay after app.css
+import "./styles/theme.css";
 import PurchaseInvoiceDetailPage from "./pages/PurchaseInvoiceDetailPage.jsx";
 import SalesPage from "./pages/SalesPage.jsx";
 import SalesInvoiceDetailPage from "./pages/SalesInvoiceDetailPage.jsx";
