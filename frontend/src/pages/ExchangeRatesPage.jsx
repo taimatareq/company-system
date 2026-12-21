@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "../api";
@@ -90,7 +91,7 @@ const handleSave=async()=>{
 
 if(!rateDate||!usdToSyp){
 
-alert(
+notify.warning(
 
 t("all_fields_required")
 
@@ -146,7 +147,7 @@ usdToSyp
 
 if(!response.ok){
 
-alert(
+notify.error(
 
 t("save_failed")
 

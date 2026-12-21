@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import notify from "../notify";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 import { formatDecimal, toDecimal } from "../numberUtils";
@@ -7,7 +7,6 @@ const API_URL = "http://127.0.0.1:8000/api";
 
 function PurchasesPage({ setPage }) {
   const { t } = useTranslation();
-  const [successMessage, setSuccessMessage] = useState("");
   const [branches, setBranches] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -97,7 +96,7 @@ function PurchasesPage({ setPage }) {
       })
       .catch((err) => {
         console.error(err);
-        toast.error("Failed to load purchase data");
+        notify.error("Failed to load purchase data");
       });
   }, []);
 
@@ -119,7 +118,7 @@ function PurchasesPage({ setPage }) {
       })
       .catch((err) => {
         console.error(err);
-        toast.error("Failed to load warehouses");
+        notify.error("Failed to load warehouses");
       });
   }, [branch]);
 useEffect(() => {
@@ -268,7 +267,7 @@ const handleItemChange = (index, field, value) => {
     const data = await response.json();
 
     if (!response.ok || !data.exists || !data.item) {
-      alert(t("item_not_found"));
+      notify.warning(t("item_not_found"));
       input.value = "";
       return;
     }
@@ -335,7 +334,7 @@ const handleItemChange = (index, field, value) => {
 
   } catch (error) {
     console.error("Barcode scan error:", error);
-    alert(t("item_not_found"));
+    notify.warning(t("item_not_found"));
   }
 };
 
@@ -357,22 +356,22 @@ const handleItemChange = (index, field, value) => {
 
   const handleCreateInvoice = () => {
     if (!branch) {
-  alert(t("please_select_branch"));
+  notify.warning(t("please_select_branch"));
   return;
 }
 
 if (!warehouse) {
-  alert(t("please_select_warehouse"));
+  notify.warning(t("please_select_warehouse"));
   return;
 }
 
 if (!supplier) {
-  alert(t("please_select_supplier"));
+  notify.warning(t("please_select_supplier"));
   return;
 }
 
 if (!exchangeRate || !usdToSyp.gt(0)) {
-    alert(t("please_select_exchange_rate"));
+    notify.warning(t("please_select_exchange_rate"));
   return;
 }
 if (
@@ -381,16 +380,16 @@ if (
     (box) => String(box.id) === String(cashBox)
   )
 ) {
-  alert(t("please_select_cash_box"));
+  notify.warning(t("please_select_cash_box"));
   return;
 }
 if (paymentType === "credit" && !dueDate) {
-  alert(t("please_select_due_date"));
+  notify.warning(t("please_select_due_date"));
   return;
 }
 
 if (invoiceItems.length === 0) {
-  alert(t("please_add_at_least_one_item"));
+  notify.warning(t("please_add_at_least_one_item"));
   return;
 }
 
@@ -404,14 +403,14 @@ const invalidRow = invoiceItems.find(
 );
 
 if (invalidRow) {
-  alert(t("please_complete_invoice_items"));
+  notify.warning(t("please_complete_invoice_items"));
   return;
 }
     if (
       paymentType === "credit" &&
       !dueDate
     ) {
-      alert("Due date is required");
+      notify.warning("Due date is required");
 
       return;
     }
@@ -426,7 +425,7 @@ if (invalidRow) {
       ).gt(0)
   )
 ) {
-  alert("Please add at least one valid item");
+  notify.warning("Please add at least one valid item");
   return;
 }
     const payload = {
@@ -468,15 +467,16 @@ if (invalidRow) {
 
         if (!res.ok) {
           console.log(data);
-          toast.error("Failed to create purchase invoice");
+          notify.error("Failed to create purchase invoice");
           return;
         }
 
-        setSuccessMessage(t("purchase_invoice_created"));
+        notify.success(t("purchase_invoice_created"));
+    setPage("purchase-invoices");
       })
       .catch((err) => {
         console.error(err);
-        toast.error("Error creating purchase invoice");
+        notify.error("Error creating purchase invoice");
       });
   };
 // const selectedExchangeRate = exchangeRates.find(
@@ -562,7 +562,7 @@ const invoiceTotalSyp = invoiceItems.reduce(
 
     console.error(error);
 
-    alert("Error adding exchange rate");
+    notify.error("Error adding exchange rate");
   }
 };
 const handleAddSupplier = async () => {
@@ -634,7 +634,7 @@ const handleAddItem = async () => {
 
     console.error(error);
 
-    alert("Error adding item");
+    notify.error("Error adding item");
   }
 };
   return (
@@ -1101,35 +1101,7 @@ value={formatDecimal(calculateRow(row).unitSyp, 4)}
     </div>
   </div>
 )}
-{successMessage && (
-  <div className="modal-overlay">
-    <div className="modal-content success-modal">
 
-      <div className="success-modal-icon">
-        ✓
-      </div>
-
-      <h3>{t("success")}</h3>
-
-      <p className="success-modal-message">
-        {successMessage}
-      </p>
-
-      <div className="modal-actions">
-        <button
-          className="modal-btn primary"
-          onClick={() => {
-            setSuccessMessage("");
-            setPage("purchase-invoices");
-          }}
-        >
-          {t("ok")}
-        </button>
-      </div>
-
-    </div>
-  </div>
-)}
         </>
   );
 }

@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,7 @@ function SalesRepresentativesPage() {
 
   const handleSave = async () => {
     if (!name) {
-      alert(t("name_is_required"));
+      notify.warning(t("name_is_required"));
       return;
     }
 
@@ -61,7 +62,7 @@ function SalesRepresentativesPage() {
     });
 
     if (!response.ok) {
-      alert(t("save_failed"));
+      notify.error(t("save_failed"));
       return;
     }
 

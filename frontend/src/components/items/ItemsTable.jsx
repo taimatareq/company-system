@@ -2,7 +2,6 @@ import { useState } from "react";
 import { FaEdit, FaTrash } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import Barcode from "react-barcode";
-import toast from "react-hot-toast";
 import AlertModal from "../common/AlertModal.jsx";
 
 function ItemsTable({ items, onDelete, onEdit, canManageItems = false }) {

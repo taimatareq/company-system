@@ -1,3 +1,5 @@
+import notify from "../notify";
+import confirmDialog from "../confirmDialog";
 import { withSystemFonts } from "../receiptFonts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -140,11 +142,13 @@ function StockTransfersPage({ setPage }) {
     async (transferId) => {
 
       const confirmed =
-        window.confirm(
-          isArabic
-            ? "هل أنتِ متأكدة من حذف هذه المسودة؟"
-            : "Are you sure you want to delete this draft?"
-        );
+        await confirmDialog({
+          message: isArabic
+            ? "هل أنت متأكد من حذف هذه المسودة؟"
+            : "Are you sure you want to delete this draft?",
+          confirmLabel: isArabic ? "حذف" : "Delete",
+          danger: true,
+        });
 
 
       if (!confirmed) {
@@ -179,7 +183,7 @@ function StockTransfersPage({ setPage }) {
           );
 
 
-          window.alert(
+          notify.error(
             isArabic
               ? "تعذر حذف المسودة"
               : "Unable to delete the draft"
@@ -189,7 +193,7 @@ function StockTransfersPage({ setPage }) {
         }
 
 
-        window.alert(
+        notify.success(
           isArabic
             ? "تم حذف المسودة بنجاح"
             : "Draft deleted successfully"
@@ -205,7 +209,7 @@ function StockTransfersPage({ setPage }) {
         );
 
 
-        window.alert(
+        notify.error(
           isArabic
             ? "حدث خطأ أثناء حذف المسودة"
             : "An error occurred while deleting the draft"
@@ -216,11 +220,12 @@ function StockTransfersPage({ setPage }) {
   const executeTransfer = async (transferId) => {
   if (executingId !== null) return;
 
-  const confirmed = window.confirm(
-    isArabic
-      ? "هل أنتِ متأكدة من تنفيذ عملية النقل؟ لا يمكن تعديلها أو حذفها بعد التنفيذ."
-      : "Are you sure you want to execute this transfer? It cannot be edited or deleted afterward."
-  );
+  const confirmed = await confirmDialog({
+    message: isArabic
+      ? "هل أنت متأكد من تنفيذ عملية النقل؟ لا يمكن تعديلها أو حذفها بعد التنفيذ."
+      : "Are you sure you want to execute this transfer? It cannot be edited or deleted afterward.",
+    confirmLabel: isArabic ? "تنفيذ" : "Execute",
+  });
 
   if (!confirmed) return;
 
@@ -239,18 +244,18 @@ function StockTransfersPage({ setPage }) {
 
       console.error("Execute transfer error:", data);
 
-      window.alert(
+      notify.error(
         typeof data?.detail === "string"
           ? data.detail
           : isArabic
-          ? "تعذر تنفيذ عملية النقل. تأكدي من توفر الكميات المطلوبة."
+          ? "تعذر تنفيذ عملية النقل. تأكد من توفر الكميات المطلوبة."
           : "Unable to execute the transfer. Check available stock."
       );
 
       return;
     }
 
-    window.alert(
+    notify.success(
       isArabic
         ? "تم تنفيذ عملية النقل بنجاح"
         : "Stock transfer completed successfully"
@@ -261,7 +266,7 @@ function StockTransfersPage({ setPage }) {
   } catch (error) {
     console.error("Execute transfer error:", error);
 
-    window.alert(
+    notify.error(
       isArabic
         ? "حدث خطأ أثناء تنفيذ العملية"
         : "An error occurred while executing the transfer"
@@ -294,9 +299,9 @@ function StockTransfersPage({ setPage }) {
 
 
       if (!printWindow) {
-        window.alert(
+        notify.error(
           isArabic
-            ? "تعذر فتح نافذة الطباعة. تأكدي من السماح بالنوافذ المنبثقة."
+            ? "تعذر فتح نافذة الطباعة. تأكد من السماح بالنوافذ المنبثقة."
             : "Unable to open the print window. Please allow pop-ups."
         );
 
@@ -355,7 +360,7 @@ function StockTransfersPage({ setPage }) {
 
           printWindow.close();
 
-          window.alert(
+          notify.error(
             isArabic
               ? "تعذر تحميل بيانات عملية النقل للطباعة"
               : "Unable to load the stock transfer for printing"
@@ -926,7 +931,7 @@ function StockTransfersPage({ setPage }) {
         printWindow.close();
 
 
-        window.alert(
+        notify.error(
           isArabic
             ? "حدث خطأ أثناء تجهيز الإيصال للطباعة"
             : "An error occurred while preparing the receipt"

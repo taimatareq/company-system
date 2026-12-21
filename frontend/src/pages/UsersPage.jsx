@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
-import toast from "react-hot-toast";
+import notify from "../notify";
 import { useTranslation } from "react-i18next";
 function UsersPage({setPage}) {
   const { t } = useTranslation();
   const [users, setUsers] = useState([]);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [currentUserId, setCurrentUserId] = useState(null);
   const [newUser, setNewUser] = useState({
@@ -62,7 +61,7 @@ const handleCreateUser = async () => {
       const errorData = await response.json();
       console.log(errorData);
 
-      toast.error(t("failed_to_create_user"));
+      notify.error(t("failed_to_create_user"));
       return;
     }
 
@@ -84,10 +83,10 @@ const handleCreateUser = async () => {
     setShowCreateForm(false);
 
     // رسالة نجاح
-   setShowSuccessModal(true);
+   notify.success(t("user_created"));
   } catch (error) {
     console.error(error);
-    toast.error(t("failed_to_create_user"));
+    notify.error(t("failed_to_create_user"));
   }
 };
 const handleToggleActive = async (user) => {
@@ -161,7 +160,7 @@ const handleUpdateUser = async () => {
 
     if (!response.ok) {
       console.error("Update user error:", data);
-      toast.error(t("failed_to_update_user"));
+      notify.error(t("failed_to_update_user"));
       return;
     }
 
@@ -171,12 +170,12 @@ const handleUpdateUser = async () => {
       )
     );
 
-    toast.success(t("user_updated_successfully"));
+    notify.success(t("user_updated_successfully"));
     setEditingUser(null);
 
   } catch (error) {
     console.error("Update user error:", error);
-    toast.error(t("failed_to_update_user"));
+    notify.error(t("failed_to_update_user"));
   }
 };
   return (
@@ -648,30 +647,7 @@ window.location.reload()
     </div>
   </div>
 )}
-{showSuccessModal && (
-  <div className="user-modal-overlay">
-    <div className="success-modal">
 
-      <div className="success-modal-icon">
-        ✓
-      </div>
-
-      <h2>{t("user_created")}</h2>
-
-      <p>
-        {t("user_created_description")}
-      </p>
-
-      <button
-        className="save-user-btn"
-        onClick={() => setShowSuccessModal(false)}
-      >
-        {t("done")}
-      </button>
-
-    </div>
-  </div>
-)}
     </div>
   );
 }

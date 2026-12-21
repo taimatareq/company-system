@@ -35,6 +35,7 @@
   --emesa-radius-sm: 2px;
   --emesa-radius: 4px;
   --emesa-radius-lg: 6px;
+  --emesa-radius-btn: 6px;
   --emesa-focus-ring: 0 0 0 3px rgba(14, 120, 133, 0.14);
 
   /* Legacy variables used across app.css, mapped to the brand */
@@ -167,7 +168,8 @@ h4 {
 
 /* ---------------------------------------------------------------------
    Buttons
-   Primary = ink (like "Get Started"), secondary = outlined.
+   Primary = brand teal, secondary = outlined white, danger = red.
+   All share the same corner radius, height feel and focus ring.
    --------------------------------------------------------------------- */
 
 .add-btn,
@@ -176,17 +178,18 @@ h4 {
 .modal-btn.primary,
 .print-invoice-btn,
 .add-rate-btn,
-.pagination button,
 .form-actions .save-btn,
 .damage-modal .save-btn {
-  background: var(--emesa-ink) !important;
-  border: 1px solid var(--emesa-ink) !important;
-  border-radius: var(--emesa-radius-sm) !important;
+  background: linear-gradient(180deg, #11889a 0%, var(--emesa-teal) 100%) !important;
+  border: 1px solid var(--emesa-teal) !important;
+  border-radius: var(--emesa-radius-btn) !important;
   color: var(--emesa-white) !important;
   font-family: inherit;
   font-weight: 600;
-  box-shadow: none;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  box-shadow: 0 1px 2px rgba(2, 105, 116, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  transition: background 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .add-btn:hover,
@@ -195,13 +198,39 @@ h4 {
 .modal-btn.primary:hover:not(:disabled),
 .print-invoice-btn:hover,
 .add-rate-btn:hover,
-.pagination button:hover:not(:disabled),
 .form-actions .save-btn:hover:not(:disabled),
 .damage-modal .save-btn:hover:not(:disabled) {
   background: var(--emesa-teal-deep) !important;
   border-color: var(--emesa-teal-deep) !important;
+  box-shadow: 0 4px 12px rgba(2, 105, 116, 0.22) !important;
   transform: none;
   opacity: 1;
+}
+
+.add-btn:active,
+.save-btn:active:not(:disabled),
+.modal-btn.primary:active:not(:disabled),
+.form-actions .save-btn:active:not(:disabled) {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Disabled buttons: clearly inactive, not just faded */
+.add-btn:disabled,
+.save-btn:disabled,
+.modal-btn:disabled,
+.form-actions .save-btn:disabled,
+.secondary-btn:disabled {
+  background: var(--emesa-paper-2) !important;
+  border-color: var(--emesa-line) !important;
+  color: #9a9f95 !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+/* Keyboard focus ring for every button */
+button:focus-visible {
+  outline: 2px solid var(--emesa-teal);
+  outline-offset: 2px;
 }
 
 .pagination button:disabled {
@@ -210,6 +239,8 @@ h4 {
   color: var(--emesa-muted) !important;
 }
 
+.pagination button,
+.print-btn,
 .secondary-btn,
 .modal-btn.secondary,
 .cancel-btn,
@@ -218,15 +249,17 @@ h4 {
 .form-actions .cancel-btn,
 .damage-modal .cancel-btn,
 .pay-full-btn {
-  background: transparent !important;
+  background: var(--emesa-white) !important;
   border: 1px solid var(--emesa-line) !important;
-  border-radius: var(--emesa-radius-sm) !important;
+  border-radius: var(--emesa-radius-btn) !important;
   color: var(--emesa-ink) !important;
   font-family: inherit;
   font-weight: 600;
-  box-shadow: none;
+  box-shadow: 0 1px 2px rgba(16, 21, 31, 0.05);
 }
 
+.pagination button:hover:not(:disabled),
+.print-btn:hover,
 .secondary-btn:hover,
 .modal-btn.secondary:hover,
 .cancel-btn:hover,
@@ -235,8 +268,9 @@ h4 {
 .form-actions .cancel-btn:hover,
 .damage-modal .cancel-btn:hover,
 .pay-full-btn:hover:not(:disabled) {
-  background: var(--emesa-paper-2) !important;
-  border-color: #c4c6bb !important;
+  background: var(--emesa-paper) !important;
+  border-color: var(--emesa-teal) !important;
+  color: var(--emesa-teal-deep) !important;
   transform: none;
 }
 
@@ -244,7 +278,7 @@ h4 {
 .edit-btn {
   background: var(--emesa-teal-soft) !important;
   border: 1px solid rgba(14, 120, 133, 0.25) !important;
-  border-radius: var(--emesa-radius-sm) !important;
+  border-radius: var(--emesa-radius-btn) !important;
   color: var(--emesa-teal-deep) !important;
 }
 
@@ -256,13 +290,13 @@ h4 {
 
 .delete-btn,
 .modal-btn.danger {
-  border-radius: var(--emesa-radius-sm) !important;
+  border-radius: var(--emesa-radius-btn) !important;
 }
 
 /* Filter chips */
 .filter-btn {
   border: 1px solid var(--emesa-line);
-  border-radius: var(--emesa-radius-sm);
+  border-radius: var(--emesa-radius-btn);
   background: var(--emesa-white);
   color: var(--emesa-ink);
 }
@@ -273,9 +307,10 @@ h4 {
 }
 
 .filter-btn.active {
-  background: var(--emesa-ink);
-  border-color: var(--emesa-ink);
-  color: var(--emesa-white);
+  background: var(--emesa-teal-soft);
+  border-color: var(--emesa-teal);
+  color: var(--emesa-teal-deep);
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------------
@@ -480,4 +515,162 @@ table tbody tr:hover {
 .sidebar-lang-btn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------
+   Toasts: the one look for every app message (see notify.js)
+   --------------------------------------------------------------------- */
+
+.app-toast {
+  background: var(--emesa-white) !important;
+  color: var(--emesa-ink) !important;
+  border: 1px solid var(--emesa-line) !important;
+  border-inline-start: 3px solid var(--emesa-teal) !important;
+  border-radius: var(--emesa-radius) !important;
+  box-shadow: 0 12px 32px rgba(16, 21, 31, 0.14) !important;
+  padding: 12px 14px !important;
+  font-family: var(--emesa-font-body) !important;
+  font-size: 14px !important;
+  font-weight: 500;
+  line-height: 1.55 !important;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.app-toast-success { border-inline-start-color: var(--emesa-teal) !important; }
+.app-toast-error   { border-inline-start-color: #c2412d !important; }
+.app-toast-warning { border-inline-start-color: var(--emesa-gold) !important; }
+.app-toast-info    { border-inline-start-color: var(--emesa-ink-2) !important; }
+
+.app-toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--emesa-white);
+  font-family: var(--emesa-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.app-toast-icon-warning { background: var(--emesa-gold); }
+.app-toast-icon-info    { background: var(--emesa-ink-2); }
+
+/* ---------------------------------------------------------------------
+   Dialogs: alerts that need a click, confirmations, delete prompts
+   --------------------------------------------------------------------- */
+
+.alert-modal,
+.delete-confirm-modal,
+.success-modal {
+  width: min(420px, calc(100vw - 32px)) !important;
+  max-width: 420px !important;
+  padding: 28px 26px 22px !important;
+  text-align: center;
+}
+
+.alert-modal-icon,
+.delete-modal-icon,
+.success-modal-icon {
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 auto 14px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% !important;
+  border: none !important;
+  font-family: var(--emesa-font-mono);
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+/* Default / warning: gold */
+.alert-modal-icon {
+  background: rgba(201, 138, 44, 0.14) !important;
+  color: var(--emesa-gold) !important;
+}
+
+/* Danger: delete prompts and dangerous confirmations */
+.delete-modal-icon,
+.app-dialog-danger .alert-modal-icon,
+.app-dialog-error .alert-modal-icon {
+  background: rgba(180, 35, 24, 0.10) !important;
+  color: var(--emesa-danger) !important;
+}
+
+/* Success */
+.success-modal-icon,
+.app-dialog-success .alert-modal-icon {
+  background: var(--emesa-teal-soft) !important;
+  color: var(--emesa-teal) !important;
+}
+
+.alert-modal h3,
+.delete-confirm-modal h3,
+.success-modal h3,
+.success-modal h2 {
+  margin: 0 0 8px !important;
+  font-family: var(--emesa-font-display) !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: var(--emesa-ink) !important;
+}
+
+.alert-modal-message,
+.delete-modal-message,
+.success-modal-message {
+  margin: 0 0 20px !important;
+  color: var(--emesa-muted) !important;
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+  white-space: pre-line;
+}
+
+.alert-modal .modal-actions,
+.delete-confirm-modal .modal-actions,
+.success-modal .modal-actions {
+  display: flex !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  margin-top: 0 !important;
+}
+
+.alert-modal .modal-btn,
+.delete-confirm-modal .modal-btn,
+.success-modal .modal-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 170px;
+  height: 42px;
+  padding: 0 16px !important;
+  font-weight: 600 !important;
+}
+
+/* Cancel inside delete prompts uses the secondary look */
+.modal-btn.cancel {
+  background: var(--emesa-white) !important;
+  border: 1px solid var(--emesa-line) !important;
+  border-radius: var(--emesa-radius-btn) !important;
+  color: var(--emesa-ink) !important;
+}
+
+.modal-btn.cancel:hover {
+  background: var(--emesa-paper-2) !important;
+}
+
+.modal-btn.danger {
+  background: var(--emesa-danger) !important;
+  border: 1px solid var(--emesa-danger) !important;
+  color: var(--emesa-white) !important;
+}
+
+.modal-btn.danger:hover:not(:disabled) {
+  background: #8f1c13 !important;
+  border-color: #8f1c13 !important;
 }

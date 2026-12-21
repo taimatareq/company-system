@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -75,7 +76,7 @@ const handleSave=async()=>{
 
 if(!name){
 
-alert(t("customer_name_required"));
+notify.warning(t("customer_name_required"));
 
 return;
 
@@ -131,7 +132,7 @@ address
 
 if(!response.ok){
 
-alert(t("save_failed"));
+notify.error(t("save_failed"));
 
 return;
 

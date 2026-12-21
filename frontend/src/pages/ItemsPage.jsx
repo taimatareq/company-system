@@ -12,7 +12,7 @@ import {
   FaFilter,
 } from "react-icons/fa";
 
-import toast from "react-hot-toast";
+import notify from "../notify";
 
 import ItemForm from "../components/items/ItemForm.jsx";
 import ItemsTable from "../components/items/ItemsTable.jsx";
@@ -26,7 +26,6 @@ function ItemsPage({setPage, currentUser}) {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
-  const [successMessage, setSuccessMessage] = useState(""); 
   const [errorMessage, setErrorMessage] = useState("");
   const [deleteItemId, setDeleteItemId] = useState(null);
   const [search, setSearch] = useState("");
@@ -64,7 +63,7 @@ function ItemsPage({setPage, currentUser}) {
 })
       .catch((err) => {
         console.error(err);
-        toast.error(t("failed_to_fetch_items"));
+        notify.error(t("failed_to_fetch_items"));
         setLoading(false);
       });
   }, []);
@@ -106,7 +105,7 @@ const confirmDelete = () => {
       );
 
       setDeleteItemId(null);
-      setSuccessMessage(t("item_deleted_successfully"));
+      notify.success(t("item_deleted_successfully"));
     })
     .catch((err) => {
       console.error(err);
@@ -151,13 +150,13 @@ const confirmDelete = () => {
       const validationError = getItemValidationError(data);
 
       if (validationError) {
-        toast.error(validationError);
+        notify.error(validationError);
       } else if (data.barcode) {
-        toast.error(data.barcode[0]);
+        notify.error(data.barcode[0]);
       } else if (data.code) {
-        toast.error(t("item_code_exists"));
+        notify.error(t("item_code_exists"));
       } else {
-        toast.error(t("failed_to_update_item"));
+        notify.error(t("failed_to_update_item"));
       }
 
       return null;
@@ -174,12 +173,12 @@ const confirmDelete = () => {
       )
     );
 
-    toast.success(t("item_updated_successfully"));
+    notify.success(t("item_updated_successfully"));
     resetForm();
   })
   .catch((err) => {
     console.error(err);
-    toast.error(t("failed_to_update_item"));
+    notify.error(t("failed_to_update_item"));
   });
     } else {
 
@@ -197,13 +196,13 @@ const confirmDelete = () => {
         const validationError = getItemValidationError(data);
 
         if (validationError) {
-          toast.error(validationError);
+          notify.error(validationError);
         } else if (data.code) {
-          toast.error(t("item_code_exists"));
+          notify.error(t("item_code_exists"));
         } else if (data.name) {
-          toast.error(data.name[0]);
+          notify.error(data.name[0]);
         } else {
-          toast.error(t("failed_to_add_item"));
+          notify.error(t("failed_to_add_item"));
         }
 
         return;
@@ -215,7 +214,7 @@ const confirmDelete = () => {
 
       resetForm();
 
-      setSuccessMessage(
+      notify.success(
         t("item_added_successfully")
       );
 
@@ -474,34 +473,7 @@ const confirmDelete = () => {
     </div>
   </div>
 )}
-        {successMessage && (
-  <div className="modal-overlay">
-    <div className="modal-content success-modal">
-
-      <div className="success-modal-icon">
-        ✓
-      </div>
-
-      <h3>{t("success")}</h3>
-
-      <p className="success-modal-message">
-        {successMessage}
-      </p>
-
-      <div className="modal-actions">
-        <button
-          className="modal-btn primary"
-          onClick={() =>
-            setSuccessMessage("")
-          }
-        >
-          {t("ok")}
-        </button>
-      </div>
-
-    </div>
-  </div>
-)}
+        
 {errorMessage && (
   <div className="modal-overlay">
     <div className="modal-content delete-confirm-modal">

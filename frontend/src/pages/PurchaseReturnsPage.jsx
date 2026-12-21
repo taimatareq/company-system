@@ -1,3 +1,4 @@
+import { formatApiError } from "../notify";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -103,7 +104,7 @@ function PurchaseReturnsPage() {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(
-        typeof data?.detail === "string" ? data.detail : JSON.stringify(data)
+        typeof data?.detail === "string" ? data.detail : formatApiError(data)
       );
     }
     return data;
@@ -114,7 +115,7 @@ function PurchaseReturnsPage() {
       setLoading(true);
       const response = await apiFetch("/purchase-returns/");
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(JSON.stringify(data));
+      if (!response.ok) throw new Error(formatApiError(data));
       setReturns(Array.isArray(data) ? data : data.results || []);
     } catch (err) {
       showError(err);
@@ -199,7 +200,7 @@ function PurchaseReturnsPage() {
   const saveReturn = async () => {
     setAlertMessage("");
     if (!invoice || !invoiceId) {
-      setAlertMessage(tr("اختاري فاتورة أولًا.", "Select an invoice first."));
+      setAlertMessage(tr("اختر فاتورة أولًا.", "Select an invoice first."));
       return;
     }
 
@@ -218,7 +219,7 @@ function PurchaseReturnsPage() {
 
     const selected = enteredValues.filter(({ raw }) => raw !== "");
     if (selected.length === 0) {
-      setAlertMessage(tr("حددي كمية مادة واحدة على الأقل.", "Enter a return quantity for at least one item."));
+      setAlertMessage(tr("حدد كمية مادة واحدة على الأقل.", "Enter a return quantity for at least one item."));
       return;
     }
 
@@ -519,7 +520,7 @@ const remainingAfter = MoneyDecimal.max(
               <label htmlFor="purchase-return-invoice">{tr("فاتورة المشتريات", "Purchase Invoice")}</label>
               <select id="purchase-return-invoice" value={invoiceId}
                 onChange={(event) => selectInvoice(event.target.value)} disabled={editingId !== null}>
-                {editingId === null && <option value="">{tr("اختاري فاتورة", "Select Invoice")}</option>}
+                {editingId === null && <option value="">{tr("اختر فاتورة", "Select Invoice")}</option>}
                 {invoices.map((inv) => (
                   <option key={inv.id} value={inv.id}>
                     PI-{String(inv.id).padStart(4, "0")}{" — "}{inv.supplier_name || inv.supplier || ""}
@@ -789,7 +790,7 @@ if (!Number.isSafeInteger(quantity) || quantity > available) return;
             disabled={saving}
           >
             <option value="">
-              {tr("اختاري الصندوق", "Select Cash Box")}
+              {tr("اختر الصندوق", "Select Cash Box")}
             </option>
 
             {cashBoxes.map((box) => (
@@ -856,8 +857,8 @@ if (!Number.isSafeInteger(quantity) || quantity > available) return;
           ? tr("حذف مسودة المرتجع", "Delete Return Draft")
           : tr("تأكيد مرتجع المشتريات", "Confirm Purchase Return")}
         message={confirmModal.type === "delete"
-          ? tr("هل تريدين حذف هذه المسودة نهائيًا؟ لا يمكن التراجع عن الحذف.", "Delete this draft permanently? This action cannot be undone.")
-          : tr("هل تريدين تأكيد المرتجع؟ سيتم تحديث المخزون ولا يمكن تعديل المرتجع بعد التأكيد.", "Confirm this return? Inventory will be updated and the return cannot be edited afterward.")}
+          ? tr("هل تريد حذف هذه المسودة نهائيًا؟ لا يمكن التراجع عن الحذف.", "Delete this draft permanently? This action cannot be undone.")
+          : tr("هل تريد تأكيد المرتجع؟ سيتم تحديث المخزون ولا يمكن تعديل المرتجع بعد التأكيد.", "Confirm this return? Inventory will be updated and the return cannot be edited afterward.")}
         danger={confirmModal.type === "delete"}
         loading={saving}
         onCancel={() => setConfirmModal({ isOpen: false, type: null, id: null })}

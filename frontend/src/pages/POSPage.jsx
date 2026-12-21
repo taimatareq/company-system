@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -55,7 +56,7 @@ function POSPage() {
 
   const handleSavePOS = async () => {
     if (!name || !code || !branch || !warehouse) {
-      alert(t("all_fields_are_required"));
+      notify.warning(t("all_fields_are_required"));
       return;
     }
 
@@ -74,7 +75,7 @@ function POSPage() {
 
     if (!response.ok) {
       const error = await response.json();
-      alert(JSON.stringify(error));
+      notify.apiError(error);
       return;
     }
 

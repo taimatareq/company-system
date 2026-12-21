@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
-import toast from "react-hot-toast";
+import notify from "../notify";
 
 function ProfilePage() {
   const [user, setUser] = useState(null);
@@ -29,7 +29,7 @@ function ProfilePage() {
           error
         );
 
-        toast.error("Failed to load profile");
+        notify.error("Failed to load profile");
       })
       .finally(() => {
         setLoading(false);
@@ -80,7 +80,7 @@ function ProfilePage() {
           data
         );
 
-        toast.error(
+        notify.error(
           "Failed to update profile"
         );
 
@@ -94,7 +94,7 @@ function ProfilePage() {
         phone: data.phone,
       }));
 
-      toast.success(
+      notify.success(
         "Profile updated successfully"
       );
       window.dispatchEvent(
@@ -106,7 +106,7 @@ function ProfilePage() {
         error
       );
 
-      toast.error(
+      notify.error(
         "Failed to update profile"
       );
 
@@ -179,7 +179,7 @@ function ProfilePage() {
   ];
 
   if (!allowedTypes.includes(file.type)) {
-    toast.error(
+    notify.error(
       "Please select a JPG, PNG or WEBP image"
     );
     e.target.value = "";
@@ -189,7 +189,7 @@ function ProfilePage() {
   const maxSize = 5 * 1024 * 1024;
 
   if (file.size > maxSize) {
-    toast.error(
+    notify.error(
       "Image must be smaller than 5 MB"
     );
     e.target.value = "";

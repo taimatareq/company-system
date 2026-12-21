@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,6 @@ const API_URL = "http://127.0.0.1:8000/api";
 function SalesPage({ setPage }) {
     const { t } = useTranslation();
     const [canOverrideSalePrice, setCanOverrideSalePrice] = useState(false);
-    const [successMessage, setSuccessMessage] = useState("");
     const [branches, setBranches] = useState([]);
     const [warehouses, setWarehouses] = useState([]);
     const [customers, setCustomers] = useState([]);
@@ -237,7 +237,7 @@ const handleAddExchangeRate = async () => {
 
     console.error(error);
 
-    alert("Error adding exchange rate");
+    notify.error("Error adding exchange rate");
   }
 };
 const handleItemChange = (index, field, value) => {
@@ -561,15 +561,16 @@ if (!response.ok) {
 }
 
 
-    setSuccessMessage(
+    notify.success(
       t("sales_invoice_created")
     );
+    setPage("sales-invoices");
 
   } catch (error) {
 
     console.error(error);
 
-    alert("Error creating invoice");
+    notify.error("Error creating invoice");
   }
 };
 const handleAddCustomer = async () => {
@@ -612,7 +613,7 @@ const handleAddCustomer = async () => {
 
   } catch {
 
-    alert(
+    notify.error(
       "Error adding customer"
     );
   }
@@ -674,7 +675,7 @@ const handleAddItem = async () => {
 
   } catch {
 
-    alert(
+    notify.error(
       "Error adding item"
     );
   }
@@ -988,7 +989,7 @@ setInvoiceItems((prevItems) => {
       warehouseItem.item_type !== "service" &&
       newQuantity > available
     ) {
-      alert(
+      notify.warning(
         `${t("only_available_in_stock")} ${available}`
       );
 
@@ -1019,7 +1020,7 @@ setInvoiceItems((prevItems) => {
     ),
   };
 
-  // إذا السطر الحالي فارغ، استخدميه
+  // إذا السطر الحالي فارغ، استخدمه
   const emptyIndex = prevItems.findIndex(
     (row) => !row.item
   );
@@ -1032,7 +1033,7 @@ setInvoiceItems((prevItems) => {
     return updated;
   }
 
-  // وإلا أضيفي سطرًا جديدًا
+  // وإلا أضف سطرًا جديدًا
   return [...prevItems, newRow];
 });
 
@@ -1040,7 +1041,7 @@ input.value = "";
       
     } catch (error) {
       console.error("Barcode scan error:", error);
-      alert(t("item_not_found"));
+      notify.warning(t("item_not_found"));
     }
   }}
   style={{
@@ -1377,35 +1378,7 @@ input.value = "";
   message={alertMessage}
   onClose={() => setAlertMessage("")}
 />
-{successMessage && (
-  <div className="modal-overlay">
-    <div className="modal-content success-modal">
 
-      <div className="success-modal-icon">
-        ✓
-      </div>
-
-      <h3>{t("success")}</h3>
-
-      <p className="success-modal-message">
-        {successMessage}
-      </p>
-
-      <div className="modal-actions">
-        <button
-          className="modal-btn primary"
-          onClick={() => {
-            setSuccessMessage("");
-            setPage("sales-invoices");
-          }}
-        >
-          {t("ok")}
-        </button>
-      </div>
-
-    </div>
-  </div>
-)}
 </>
 );
 }

@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -61,12 +62,12 @@ function WarehousesPage({ currentUser }) {
 
   const handleSaveWarehouse = async () => {
   if (!name) {
-    alert("Warehouse name is required");
+    notify.warning("Warehouse name is required");
     return;
   }
 
   if (type === "branch" && !branch) {
-    alert("Branch is required for branch warehouse");
+    notify.warning("Branch is required for branch warehouse");
     return;
   }
 
@@ -90,7 +91,7 @@ function WarehousesPage({ currentUser }) {
     if (Array.isArray(error.name) && error.name.includes("Warehouse name already exists in this organization.")) {
       setWarehouseError(t("warehouse_name_already_exists"));
     } else {
-      alert(JSON.stringify(error));
+      notify.apiError(error);
     }
     return;
   }

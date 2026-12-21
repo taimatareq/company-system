@@ -11,7 +11,7 @@ import {
 
 import emesaLogo from "../assets/emesa-log.png";
 
-import toast from "react-hot-toast";
+import notify from "../notify";
 import { GoogleLogin } from "@react-oauth/google";
 
 const API_URL = "http://127.0.0.1:8000/api";
@@ -46,7 +46,7 @@ function LoginPage({ onLogin }) {
       username.trim() === "" ||
       password.trim() === ""
     ) {
-      toast.error(t("please_fill_all_fields"));
+      notify.error(t("please_fill_all_fields"));
       return;
     }
 
@@ -67,7 +67,7 @@ function LoginPage({ onLogin }) {
       .then((res) => res.json())
       .then((data) => {
         if (!data.access) {
-          toast.error(
+          notify.error(
             t("invalid_username_or_password")
           );
 
@@ -84,7 +84,7 @@ function LoginPage({ onLogin }) {
           data.refresh
         );
 
-        toast.success(
+        notify.success(
           t("login_successful")
         );
 
@@ -95,7 +95,7 @@ function LoginPage({ onLogin }) {
       .catch((err) => {
         console.error(err);
 
-        toast.error(
+        notify.error(
           t("login_failed")
         );
       })
@@ -148,7 +148,7 @@ function LoginPage({ onLogin }) {
           data
         );
 
-        toast.error(
+        notify.error(
           data.detail ||
             t("google_login_failed")
         );
@@ -170,7 +170,7 @@ function LoginPage({ onLogin }) {
         data.refresh
       );
 
-      toast.success(
+      notify.success(
         t("login_successful")
       );
 
@@ -182,7 +182,7 @@ function LoginPage({ onLogin }) {
         error
       );
 
-      toast.error(
+      notify.error(
         t("google_login_failed")
       );
 
@@ -397,7 +397,7 @@ function LoginPage({ onLogin }) {
                   "GOOGLE LOGIN ERROR"
                 );
 
-                toast.error(
+                notify.error(
                   t("google_login_failed")
                 );
               }}

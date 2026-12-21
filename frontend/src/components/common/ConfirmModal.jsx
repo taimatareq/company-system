@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+// The one confirmation dialog of the app (also used by confirmDialog()).
 function ConfirmModal({
   isOpen,
   title,
@@ -8,16 +9,19 @@ function ConfirmModal({
   onCancel,
   loading = false,
   danger = false,
+  confirmLabel,
   children,
 }) {
   const { t, i18n } = useTranslation();
 
   if (!isOpen) return null;
 
+  const isArabic = i18n.language.startsWith("ar");
+
   return (
     <div className="modal-overlay">
       <div
-        className="modal-content alert-modal"
+        className={`modal-content alert-modal app-dialog ${danger ? "app-dialog-danger" : ""}`}
         role="alertdialog"
         aria-modal="true"
       >
@@ -36,7 +40,7 @@ function ConfirmModal({
         <div className="modal-actions">
           <button
             type="button"
-            className="modal-btn"
+            className="modal-btn secondary"
             onClick={onCancel}
             disabled={loading}
           >
@@ -48,8 +52,11 @@ function ConfirmModal({
             className={`modal-btn ${danger ? "danger" : "primary"}`}
             onClick={onConfirm}
             disabled={loading}
+            autoFocus
           >
-            {loading ? "..." : (i18n.language.startsWith("ar") ? "تأكيد" : t("confirm"))}
+            {loading
+              ? "..."
+              : confirmLabel || (isArabic ? "تأكيد" : t("confirm"))}
           </button>
         </div>
       </div>

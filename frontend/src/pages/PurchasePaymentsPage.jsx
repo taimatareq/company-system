@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { withSystemFonts } from "../receiptFonts";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
@@ -294,7 +295,7 @@ const handleAlertClose = async () => {
  const printWindow = window.open("", "_blank");
 
     if (!printWindow) {
-      alert("يرجى السماح بفتح النوافذ المنبثقة");
+      notify.warning("يرجى السماح بفتح النوافذ المنبثقة");
       return;
     }
 
@@ -316,7 +317,7 @@ const handleAlertClose = async () => {
     } catch (error) {
       console.error("Receipt error:", error);
       printWindow.close();
-      alert("تعذر عرض إيصال المشتريات");
+      notify.error("تعذر عرض إيصال المشتريات");
     }
 
     localStorage.removeItem(
@@ -527,6 +528,9 @@ const handleAlertClose = async () => {
         title={alertModal.title}
         message={alertModal.message}
         onClose={handleAlertClose}
+        type={successfulPayment ? "success" : "warning"}
+        // OK opens the receipt print window, which needs a real click
+        requireAction={!!successfulPayment}
       />
     </>
   );

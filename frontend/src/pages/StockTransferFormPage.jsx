@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import toast from "react-hot-toast";
+import notify from "../notify";
 import { apiFetch } from "../api";
 
 
@@ -41,11 +41,11 @@ function StockTransferFormPage({ setPage }) {
       : "Destination Warehouse",
 
     selectSource: isArabic
-      ? "اختاري المستودع المصدر"
+      ? "اختر المستودع المصدر"
       : "Select source warehouse",
 
     selectDestination: isArabic
-      ? "اختاري المستودع الهدف"
+      ? "اختر المستودع الهدف"
       : "Select destination warehouse",
 
     transferDate: isArabic
@@ -89,7 +89,7 @@ function StockTransferFormPage({ setPage }) {
       : "Delete",
 
     selectItem: isArabic
-      ? "اختاري المادة"
+      ? "اختر المادة"
       : "Select item",
 
     addItem: isArabic
@@ -125,11 +125,11 @@ function StockTransferFormPage({ setPage }) {
       : "This item has already been added",
 
     sourceRequired: isArabic
-      ? "اختاري المستودع المصدر"
+      ? "اختر المستودع المصدر"
       : "Please select the source warehouse",
 
     destinationRequired: isArabic
-      ? "اختاري المستودع الهدف"
+      ? "اختر المستودع الهدف"
       : "Please select the destination warehouse",
 
     sameWarehouse: isArabic
@@ -137,11 +137,11 @@ function StockTransferFormPage({ setPage }) {
       : "Source and destination warehouses cannot be the same",
 
     dateRequired: isArabic
-      ? "اختاري تاريخ النقل"
+      ? "اختر تاريخ النقل"
       : "Please select the transfer date",
 
     itemsRequired: isArabic
-      ? "تأكدي من اختيار المواد والكميات"
+      ? "تأكد من اختيار المواد والكميات"
       : "Please select all items and enter valid quantities",
 
     loadError: isArabic
@@ -377,7 +377,7 @@ function StockTransferFormPage({ setPage }) {
     } catch (error) {
       console.error(error);
 
-      toast.error(
+      notify.error(
         text.loadError
       );
 
@@ -402,7 +402,7 @@ function StockTransferFormPage({ setPage }) {
       if (!response.ok) {
         console.error(data);
 
-        toast.error(
+        notify.error(
           text.loadTransferError
         );
 
@@ -509,7 +509,7 @@ function StockTransferFormPage({ setPage }) {
     } catch (error) {
       console.error(error);
 
-      toast.error(
+      notify.error(
         text.loadTransferError
       );
     }
@@ -658,7 +658,7 @@ function StockTransferFormPage({ setPage }) {
 
 
       if (duplicate) {
-        toast.error(
+        notify.error(
           text.duplicateItem
         );
 
@@ -801,7 +801,7 @@ function StockTransferFormPage({ setPage }) {
       if (
         !fromWarehouse
       ) {
-        toast.error(
+        notify.error(
           text.sourceRequired
         );
 
@@ -812,7 +812,7 @@ function StockTransferFormPage({ setPage }) {
       if (
         !toWarehouse
       ) {
-        toast.error(
+        notify.error(
           text.destinationRequired
         );
 
@@ -824,7 +824,7 @@ function StockTransferFormPage({ setPage }) {
         fromWarehouse ===
         toWarehouse
       ) {
-        toast.error(
+        notify.error(
           text.sameWarehouse
         );
 
@@ -835,7 +835,7 @@ function StockTransferFormPage({ setPage }) {
       if (
         !transferDate
       ) {
-        toast.error(
+        notify.error(
           text.dateRequired
         );
 
@@ -854,7 +854,7 @@ function StockTransferFormPage({ setPage }) {
 
 
       if (invalidItem) {
-        toast.error(
+        notify.error(
           text.itemsRequired
         );
 
@@ -879,7 +879,7 @@ function StockTransferFormPage({ setPage }) {
         if (
           insufficientStock
         ) {
-          toast.error(
+          notify.error(
             text.quantityTooHigh
           );
 
@@ -979,7 +979,7 @@ function StockTransferFormPage({ setPage }) {
         ) {
           console.error(data);
 
-          toast.error(
+          notify.error(
             text.createFailed
           );
 
@@ -990,12 +990,12 @@ function StockTransferFormPage({ setPage }) {
         if (
           executeImmediately
         ) {
-          toast.success(
+          notify.success(
             text.executed
           );
 
         } else {
-          toast.success(
+          notify.success(
             text.savedDraft
           );
         }
@@ -1006,7 +1006,7 @@ function StockTransferFormPage({ setPage }) {
       } catch (error) {
         console.error(error);
 
-        toast.error(
+        notify.error(
           text.createError
         );
 
@@ -1053,7 +1053,7 @@ function StockTransferFormPage({ setPage }) {
         ) {
           console.error(data);
 
-          toast.error(
+          notify.error(
             text.updateFailed
           );
 
@@ -1061,7 +1061,7 @@ function StockTransferFormPage({ setPage }) {
         }
 
 
-        toast.success(
+        notify.success(
           text.updated
         );
 
@@ -1071,7 +1071,7 @@ function StockTransferFormPage({ setPage }) {
       } catch (error) {
         console.error(error);
 
-        toast.error(
+        notify.error(
           text.updateError
         );
 

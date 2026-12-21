@@ -1,4 +1,5 @@
 
+import { formatApiError } from "../notify";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,7 @@ function SalesReturnsPage() {
       throw new Error(
         typeof data?.detail === "string"
           ? data.detail
-          : JSON.stringify(data)
+          : formatApiError(data)
       );
     }
 
@@ -193,7 +194,7 @@ const remainingAfter = MoneyDecimal.max(
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(JSON.stringify(data));
+        throw new Error(formatApiError(data));
       }
 
       setReturns(
@@ -283,7 +284,7 @@ useEffect(() => {
 
       setEditingId(item.id);
 
-      setInvoices([invoiceData]); // أضيفي هذا السطر
+      setInvoices([invoiceData]); // أضف هذا السطر
       setInvoice(invoiceData);
       setInvoiceId(String(invoiceData.id));
 
@@ -317,7 +318,7 @@ useEffect(() => {
 
     if (!invoice || !invoiceId) {
       setError(
-        tr("اختاري فاتورة أولًا.", "Select an invoice first.")
+        tr("اختر فاتورة أولًا.", "Select an invoice first.")
       );
       return;
     }
@@ -329,7 +330,7 @@ useEffect(() => {
     if (selectedItems.length === 0) {
       setError(
         tr(
-          "حددي كمية مادة واحدة على الأقل.",
+          "حدد كمية مادة واحدة على الأقل.",
           "Enter a return quantity for at least one item."
         )
       );
@@ -425,7 +426,7 @@ useEffect(() => {
         throw new Error(
           typeof data?.detail === "string"
             ? data.detail
-            : JSON.stringify(data)
+            : formatApiError(data)
         );
       }
 
@@ -649,7 +650,7 @@ useEffect(() => {
 >
   {editingId === null && (
     <option value="">
-      {tr("اختاري فاتورة", "Select Invoice")}
+      {tr("اختر فاتورة", "Select Invoice")}
     </option>
   )}
 
@@ -1088,7 +1089,7 @@ useEffect(() => {
             disabled={saving}
           >
             <option value="">
-              {tr("اختاري الصندوق", "Select Cash Box")}
+              {tr("اختر الصندوق", "Select Cash Box")}
             </option>
 
             {cashBoxes.map((box) => (
@@ -1151,6 +1152,7 @@ useEffect(() => {
   isOpen={!!alertMessage}
   title={tr("تنبيه", "Warning")}
   message={alertMessage}
+  type={alertMessage && alertMessage === notice ? "success" : "error"}
   onClose={() => setAlertMessage("")}
 />
 <ConfirmModal
@@ -1163,7 +1165,7 @@ useEffect(() => {
     "Delete Return Draft"
   )}
   message={tr(
-    "هل تريدين حذف هذه المسودة نهائيًا؟ لا يمكن التراجع عن الحذف.",
+    "هل تريد حذف هذه المسودة نهائيًا؟ لا يمكن التراجع عن الحذف.",
     "Delete this draft permanently? This action cannot be undone."
   )}
   danger={true}

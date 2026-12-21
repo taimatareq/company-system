@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { withSystemFonts } from "../receiptFonts";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
@@ -104,12 +105,12 @@ function CashBoxesPage({
 };
 const handleUpdateCashBox = async () => {
   if (!editName.trim()) {
-    alert(t("please_enter_cash_box_name"));
+    notify.warning(t("please_enter_cash_box_name"));
     return;
   }
 
   if (!editBranch) {
-    alert(t("please_select_branch"));
+    notify.warning(t("please_select_branch"));
     return;
   }
 
@@ -129,7 +130,7 @@ const handleUpdateCashBox = async () => {
 
     if (!response.ok) {
       console.error("UPDATE CASH BOX ERROR:", data);
-      alert(t("error_saving_cash_box"));
+      notify.error(t("error_saving_cash_box"));
       return;
     }
 
@@ -140,17 +141,17 @@ const handleUpdateCashBox = async () => {
     await loadData();
   } catch (error) {
     console.error("Error updating cash box:", error);
-    alert(t("error_saving_cash_box"));
+    notify.error(t("error_saving_cash_box"));
   }
 };
   const handleCreate = async () => {
   if (!name.trim()) {
-    alert(t("please_enter_cash_box_name"));
+    notify.warning(t("please_enter_cash_box_name"));
     return;
   }
 
   if (!branch) {
-    alert(t("please_select_branch"));
+    notify.warning(t("please_select_branch"));
     return;
   }
 
@@ -168,7 +169,7 @@ const handleUpdateCashBox = async () => {
 
     if (!response.ok) {
       console.error(data);
-      alert(JSON.stringify(data));
+      notify.apiError(data);
       return;
     }
 
@@ -178,7 +179,7 @@ const handleUpdateCashBox = async () => {
     await loadData();
   } catch (error) {
     console.error("Error creating cash box:", error);
-    alert(t("error_creating_cash_box"));
+    notify.error(t("error_creating_cash_box"));
   }
 };
   const handleViewTransactions = async (box) => {
@@ -358,7 +359,7 @@ const handleTransactionClick = async (description) => {
     const printWindow = window.open("", "_blank");
 
     if (!printWindow) {
-      alert("يرجى السماح بفتح النوافذ المنبثقة");
+      notify.warning("يرجى السماح بفتح النوافذ المنبثقة");
       return;
     }
 
@@ -380,7 +381,7 @@ const handleTransactionClick = async (description) => {
     } catch (error) {
       console.error("Expense receipt error:", error);
       printWindow.close();
-      alert("تعذر فتح سند المصروف.");
+      notify.error("تعذر فتح سند المصروف.");
     }
 
     return;
@@ -402,7 +403,7 @@ if (description.startsWith("Sales return refund #")) {
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-    alert("يرجى السماح بفتح النوافذ المنبثقة");
+    notify.warning("يرجى السماح بفتح النوافذ المنبثقة");
     return;
   }
 
@@ -423,7 +424,7 @@ if (description.startsWith("Sales return refund #")) {
   } catch (error) {
     console.error("Refund receipt error:", error);
     printWindow.close();
-    alert("تعذر فتح إيصال الاسترداد النقدي.");
+    notify.error("تعذر فتح إيصال الاسترداد النقدي.");
   }
 
   return;
@@ -445,7 +446,7 @@ if (description.startsWith("Purchase return refund #")) {
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-    alert(
+    notify.warning(
       lang === "ar"
         ? "يرجى السماح بفتح النوافذ المنبثقة"
         : "Please allow pop-up windows."
@@ -473,7 +474,7 @@ if (description.startsWith("Purchase return refund #")) {
 
     printWindow.close();
 
-    alert(
+    notify.error(
       lang === "ar"
         ? "تعذر فتح إيصال الاسترداد من المورد."
         : "Unable to open supplier refund receipt."
@@ -497,7 +498,7 @@ if (cashPurchaseMatch) {
   const receiptWindow = window.open("", "_blank");
 
   if (!receiptWindow) {
-    alert(
+    notify.warning(
       lang === "ar"
         ? "يرجى السماح بالنوافذ المنبثقة."
         : "Please allow pop-up windows."
@@ -524,7 +525,7 @@ if (cashPurchaseMatch) {
     console.error(error);
     receiptWindow.close();
 
-    alert(
+    notify.error(
       lang === "ar"
         ? "تعذر فتح إيصال الشراء النقدي."
         : "Unable to open cash purchase receipt."
@@ -550,7 +551,7 @@ if (description.startsWith("purchase_payment:")) {
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-    alert(
+    notify.warning(
       lang === "ar"
         ? "يرجى السماح بفتح النوافذ المنبثقة"
         : "Please allow pop-up windows."
@@ -578,7 +579,7 @@ if (description.startsWith("purchase_payment:")) {
 
     printWindow.close();
 
-    alert(
+    notify.error(
       lang === "ar"
         ? "تعذر فتح إيصال دفعة المورد."
         : "Unable to open supplier payment receipt."
@@ -598,7 +599,7 @@ if (description.startsWith("purchase_payment:")) {
     const printWindow = window.open("", "_blank");
 
     if (!printWindow) {
-      alert("يرجى السماح بفتح النوافذ المنبثقة");
+      notify.warning("يرجى السماح بفتح النوافذ المنبثقة");
       return;
     }
 
@@ -619,7 +620,7 @@ if (description.startsWith("purchase_payment:")) {
     } catch (error) {
       console.error("Receipt error:", error);
       printWindow.close();
-      alert("تعذر فتح الإيصال. يرجى التحقق من صلاحيات المستخدم.");
+      notify.error("تعذر فتح الإيصال. يرجى التحقق من صلاحيات المستخدم.");
     }
 
     return;
@@ -645,7 +646,7 @@ if (description.startsWith("purchase_payment:")) {
     const printWindow = window.open("", "_blank");
 
     if (!printWindow) {
-      alert("يرجى السماح بفتح النوافذ المنبثقة");
+      notify.warning("يرجى السماح بفتح النوافذ المنبثقة");
       return;
     }
 
@@ -668,7 +669,7 @@ if (description.startsWith("purchase_payment:")) {
       console.error("Cash sale receipt error:", error);
       printWindow.close();
 
-      alert(
+      notify.error(
         lang === "ar"
           ? "تعذر فتح فاتورة البيع النقدي."
           : "Unable to open cash sale invoice."

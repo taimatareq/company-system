@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -37,7 +38,7 @@ Array.isArray(data)
 },[]);
 const handleSaveBranch = async () => {
   if (!name) {
-    alert("Branch name is required");
+    notify.warning("Branch name is required");
     return;
   }
 
@@ -59,7 +60,7 @@ const handleSaveBranch = async () => {
 
   if (!response.ok) {
     const error = await response.json();
-    alert(JSON.stringify(error));
+    notify.apiError(error);
     return;
   }
 

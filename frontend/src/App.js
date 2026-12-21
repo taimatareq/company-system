@@ -8,7 +8,8 @@ import ExpenseCategoriesPage from "./pages/ExpenseCategoriesPage";
 import Layout from "./components/layout/Layout.jsx";
 import PurchaseInvoicesPage from "./pages/PurchaseInvoicesPage.jsx";
 import { apiFetch } from "./api";
-import { Toaster } from "react-hot-toast";
+import AppToaster from "./components/common/AppToaster.jsx";
+import DialogHost from "./components/common/DialogHost.jsx";
 import "./styles/app.css";
 
 // Brand fonts (self-hosted, work offline)
@@ -173,7 +174,7 @@ const handleLogout = () => {
 if (!isLoggedIn) {
   return (
     <>
-      <Toaster position="top-right" />
+      <AppToaster />
       <LoginPage onLogin={() => setIsLoggedIn(true)} />
     </>
   );
@@ -182,7 +183,7 @@ if (!isLoggedIn) {
 if (!currentUser) {
   return (
     <>
-      <Toaster position="top-right" />
+      <AppToaster />
       <div className="loading-state">
         Loading user permissions...
       </div>
@@ -193,7 +194,8 @@ if (!currentUser) {
 
   return (
     <>
-      <Toaster position="top-right" />
+      <AppToaster />
+      <DialogHost />
 
       <Layout
   page={activePage}

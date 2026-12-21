@@ -1,3 +1,4 @@
+import notify from "../notify";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "../api";
@@ -18,7 +19,6 @@ function ExpensesPage() {
   const [amount, setAmount] = useState("");
   const [expenseDate, setExpenseDate] = useState("");
   const [notes, setNotes] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -167,7 +167,7 @@ function ExpensesPage() {
     setAmount("");
     setExpenseDate("");
     setNotes("");
-    setSuccessMessage(
+    notify.success(
       editingExpense
         ? t("expense_updated_success")
         : t("expense_created_success")
@@ -429,35 +429,7 @@ function ExpensesPage() {
   </div>
 )}
 
-{successMessage && (
-  <div className="modal-overlay">
-    <div className="modal-content delete-confirm-modal">
 
-      <div
-        className="delete-modal-icon"
-        style={{
-          background: "#eaf7f7",
-          color: "#087f8c",
-          border: "2px solid #087f8c"
-        }}
-              >
-        ✓
-      </div>
-
-      <h3>{successMessage}</h3>
-
-      <div className="form-actions">
-        <button
-          className="save-btn"
-          onClick={() => setSuccessMessage("")}
-        >
-          {t("ok")}
-        </button>
-      </div>
-
-    </div>
-  </div>
-)}
 
     </div>
   );
