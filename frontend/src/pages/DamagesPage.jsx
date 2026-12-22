@@ -74,8 +74,8 @@ function DamagesPage() {
   const availableStock = Number(selectedDamageStock?.quantity ?? 0);
   const requestedQuantity = Number(damageQuantity);
 
-  if (!Number.isFinite(requestedQuantity) || requestedQuantity <= 0) {
-    setDamageError(t("damage_quantity_must_be_positive"));
+  if (!Number.isSafeInteger(requestedQuantity) || requestedQuantity <= 0) {
+    setDamageError(t("quantity_must_be_positive_integer"));
     return;
   }
 
@@ -117,8 +117,8 @@ function DamagesPage() {
           available: Number(stockMatch[1])
         })
       );
-    } else if (data?.quantity) {
-      setDamageError(t("damage_quantity_must_be_positive"));
+    } else if (data?.quantity || data?.items) {
+      setDamageError(t("quantity_must_be_positive_integer"));
     } else {
       const errorMessage =
         data?.item ||

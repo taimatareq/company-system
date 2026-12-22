@@ -2,6 +2,7 @@ import notify from "../notify";
 import { useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "../api";
+import DateInput from "../components/common/DateInput";
 
 function ExchangeRatesPage(){
 const { t } = useTranslation();
@@ -342,7 +343,7 @@ t("add_rate")
 
 </h3>
 
-<input
+<DateInput
 
 type="date"
 

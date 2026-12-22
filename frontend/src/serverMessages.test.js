@@ -44,3 +44,20 @@ describe("translateServerMessage", () => {
     );
   });
 });
+
+describe("messages added 2026-12-21", () => {
+  test("delete protection, zero price and password messages are Arabic", () => {
+    expect(
+      translateServerMessage("Customer has related records and cannot be deleted.")
+    ).toBe("لا يمكن حذف الزبون لوجود سجلات مرتبطة به.");
+    expect(
+      translateServerMessage("Unit price must be greater than zero for item 'P1'.")
+    ).toBe('يجب أن يكون سعر الوحدة أكبر من صفر للمادة "P1".');
+    expect(
+      translateServerMessage("This password is too short. It must contain at least 8 characters.")
+    ).toBe("كلمة المرور قصيرة جدًا. يجب أن تتكون من 8 أحرف على الأقل.");
+    expect(
+      translateServerText(formatApiError({ current_password: ["Current password is incorrect."] }))
+    ).toBe("كلمة المرور الحالية: كلمة المرور الحالية غير صحيحة.");
+  });
+});

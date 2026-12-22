@@ -4,6 +4,7 @@ import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 import AlertModal from "../components/common/AlertModal.jsx";
 import { formatDecimal, toDecimal } from "../numberUtils";
+import DateInput from "../components/common/DateInput";
 const API_URL = "http://127.0.0.1:8000/api";
 
 function SalesPage({ setPage }) {
@@ -768,7 +769,7 @@ return(
           <div className="form-group">
             <label>{t("due_date")}</label>
 
-            <input
+            <DateInput
               type="date"
               value={dueDate}
               onChange={(e) =>
@@ -1227,7 +1228,7 @@ input.value = "";
 
       <h3>{t("add_exchange_rate")}</h3>
 
-      <input
+      <DateInput
         type="date"
         value={newExchangeRateDate}
         onChange={(e) =>

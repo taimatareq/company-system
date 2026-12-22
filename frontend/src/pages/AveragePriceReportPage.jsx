@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "../api";
 import { formatDecimal } from "../numberUtils";
+import DateInput from "../components/common/DateInput";
 function AveragePriceReportPage({ setPage }) {
   const { t } = useTranslation();
 
@@ -271,7 +272,7 @@ function AveragePriceReportPage({ setPage }) {
           </select>
         )}
 
-        <input
+        <DateInput
           type="date"
           value={fromDate}
           onChange={(e) =>
@@ -280,7 +281,7 @@ function AveragePriceReportPage({ setPage }) {
           title={t("from_date")}
         />
 
-        <input
+        <DateInput
           type="date"
           value={toDate}
           onChange={(e) =>

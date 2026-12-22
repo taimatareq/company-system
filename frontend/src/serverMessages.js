@@ -172,6 +172,29 @@ const EXACT = {
   "Given token not valid for any token type": "انتهت الجلسة، يرجى تسجيل الدخول من جديد.",
   "Token is invalid or expired": "انتهت الجلسة، يرجى تسجيل الدخول من جديد.",
   "A user with that username already exists.": "اسم المستخدم موجود مسبقًا.",
+
+  // Deleting master data that has related records (2026-12-21)
+  "Customer has related records and cannot be deleted.": "لا يمكن حذف الزبون لوجود سجلات مرتبطة به.",
+  "Supplier has related records and cannot be deleted.": "لا يمكن حذف المورد لوجود سجلات مرتبطة به.",
+  "Branch has related records and cannot be deleted.": "لا يمكن حذف الفرع لوجود سجلات مرتبطة به.",
+  "Cash box has related records and cannot be deleted.": "لا يمكن حذف الصندوق لوجود سجلات مرتبطة به.",
+  "Expense category has related records and cannot be deleted.": "لا يمكن حذف تصنيف المصاريف لوجود سجلات مرتبطة به.",
+
+  // Prices and damages (2026-12-21)
+  "USD unit cost must be greater than zero.": "يجب أن تكون تكلفة الوحدة بالدولار أكبر من صفر.",
+  "Damage quantity must be a whole number.": "يجب أن تكون كمية التالف عددًا صحيحًا.",
+
+  // Users and passwords (2026-12-21)
+  "You cannot modify a system administrator account.": "لا يمكنك تعديل حساب مدير النظام.",
+  "Change your own password from your profile page.": "غيّر كلمة مرورك من صفحة الملف الشخصي.",
+  "This account signs in with Google and has no password.": "هذا الحساب يسجّل الدخول عبر Google وليس له كلمة مرور.",
+  "Password updated successfully.": "تم تعيين كلمة المرور الجديدة.",
+  "Password changed successfully.": "تم تغيير كلمة المرور.",
+  "Password is required.": "كلمة المرور مطلوبة.",
+  "Current password is incorrect.": "كلمة المرور الحالية غير صحيحة.",
+  "The new password must be different from the current password.": "يجب أن تختلف كلمة المرور الجديدة عن الحالية.",
+  "This password is too common.": "كلمة المرور هذه شائعة جدًا.",
+  "This password is entirely numeric.": "كلمة المرور لا يجوز أن تكون أرقامًا فقط.",
 };
 
 // [pattern, (match) => Arabic]
@@ -206,6 +229,12 @@ const PATTERNS = [
     () => "صيغة التاريخ غير صحيحة."],
   [/^No .+ matches the given query\.$/,
     () => "العنصر المطلوب غير موجود."],
+  [/^Unit price must be greater than zero for item '(.+)'\.$/,
+    (m) => `يجب أن يكون سعر الوحدة أكبر من صفر للمادة "${m[1]}".`],
+  [/^This password is too short\. It must contain at least (\d+) characters?\.$/,
+    (m) => `كلمة المرور قصيرة جدًا. يجب أن تتكون من ${m[1]} أحرف على الأقل.`],
+  [/^The password is too similar to the (.+)\.$/,
+    () => "كلمة المرور قريبة جدًا من بيانات الحساب (مثل اسم المستخدم)."],
 ];
 
 // Field names DRF puts before messages ("amount: ...")
@@ -232,6 +261,8 @@ const FIELD_LABELS = {
   unit_cost_usd: "تكلفة الوحدة بالدولار",
   username: "اسم المستخدم",
   password: "كلمة المرور",
+  current_password: "كلمة المرور الحالية",
+  new_password: "كلمة المرور الجديدة",
   email: "البريد الإلكتروني",
   phone: "الهاتف",
   notes: "الملاحظات",

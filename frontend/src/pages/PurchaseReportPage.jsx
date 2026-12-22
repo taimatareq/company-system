@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
+import DateInput from "../components/common/DateInput";
 
 function PurchaseReportPage() {
   const [invoices, setInvoices] = useState([]);
@@ -180,13 +181,13 @@ const totalRemainingUSD = filteredInvoices.reduce(
     </div>
 
     <div className="filters-container">
-      <input
+      <DateInput
         type="date"
         value={fromDate}
         onChange={(e) => setFromDate(e.target.value)}
       />
 
-      <input
+      <DateInput
         type="date"
         value={toDate}
         onChange={(e) => setToDate(e.target.value)}

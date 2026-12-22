@@ -3,6 +3,7 @@ import notify from "../notify";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 import { formatDecimal, toDecimal } from "../numberUtils";
+import DateInput from "../components/common/DateInput";
 const API_URL = "http://127.0.0.1:8000/api";
 
 function PurchasesPage({ setPage }) {
@@ -393,24 +394,35 @@ if (invoiceItems.length === 0) {
   return;
 }
 
-const invalidRow = invoiceItems.find(
-  (row) =>
-    !row.item ||
-    Number(row.quantity) <= 0 ||
-   !toDecimal(
-    formatDecimal(row.unit_cost_usd, 4) || 0
-  ).gt(0)
-);
-
-if (invalidRow) {
+if (invoiceItems.some((row) => !row.item)) {
   notify.warning(t("please_complete_invoice_items"));
+  return;
+}
+
+if (
+  invoiceItems.some(
+    (row) =>
+      !Number.isSafeInteger(Number(row.quantity)) ||
+      Number(row.quantity) <= 0
+  )
+) {
+  notify.warning(t("quantity_must_be_positive_integer"));
+  return;
+}
+
+if (
+  invoiceItems.some(
+    (row) => !toDecimal(formatDecimal(row.unit_cost_usd, 4) || 0).gt(0)
+  )
+) {
+  notify.warning(t("unit_cost_must_be_positive"));
   return;
 }
     if (
       paymentType === "credit" &&
       !dueDate
     ) {
-      notify.warning("Due date is required");
+      notify.warning(t("please_select_due_date"));
 
       return;
     }
@@ -425,7 +437,7 @@ if (invalidRow) {
       ).gt(0)
   )
 ) {
-  notify.warning("Please add at least one valid item");
+  notify.warning(t("please_complete_invoice_items"));
   return;
 }
     const payload = {
@@ -467,7 +479,7 @@ if (invalidRow) {
 
         if (!res.ok) {
           console.log(data);
-          notify.error("Failed to create purchase invoice");
+          notify.apiError(data, t("failed_to_create_purchase_invoice"));
           return;
         }
 
@@ -743,7 +755,7 @@ const handleAddItem = async () => {
           {paymentType === "credit" && (
             <div className="form-group">
               <label>{t("due_date")}</label>
-              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <DateInput type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
           )}
 
@@ -977,7 +989,7 @@ value={formatDecimal(calculateRow(row).unitSyp, 4)}
 
       <h3>{t("add_exchange_rate")}</h3>
 
-      <input
+      <DateInput
         type="date"
         value={newExchangeRateDate}
         onChange={(e) =>

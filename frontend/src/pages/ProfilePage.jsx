@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import notify from "../notify";
+import { useTranslation } from "react-i18next";
+
+const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
 
 function ProfilePage() {
+  const { t } = useTranslation();
   const [user, setUser] = useState(null);
+  const [passwords, setPasswords] = useState(EMPTY_PASSWORDS);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -29,12 +35,45 @@ function ProfilePage() {
           error
         );
 
-        notify.error("Failed to load profile");
+        notify.error(t("failed_to_load_profile"));
       })
       .finally(() => {
         setLoading(false);
       });
-  }, []);
+  }, [t]);
+
+  const handleChangePassword = async () => {
+    if (!passwords.current || !passwords.next || !passwords.confirm) {
+      notify.warning(t("fill_all_password_fields"));
+      return;
+    }
+    if (passwords.next !== passwords.confirm) {
+      notify.warning(t("passwords_do_not_match"));
+      return;
+    }
+    try {
+      setChangingPassword(true);
+      const response = await apiFetch("/users/me/change-password/", {
+        method: "POST",
+        body: JSON.stringify({
+          current_password: passwords.current,
+          new_password: passwords.next,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        notify.apiError(data, t("failed_to_update_profile"));
+        return;
+      }
+      setPasswords(EMPTY_PASSWORDS);
+      notify.success(t("password_changed"));
+    } catch (error) {
+      console.error("Password change error:", error);
+      notify.error(t("failed_to_update_profile"));
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   const handleSave = async () => {
   try {
@@ -80,9 +119,7 @@ function ProfilePage() {
           data
         );
 
-        notify.error(
-          "Failed to update profile"
-        );
+        notify.apiError(data, t("failed_to_update_profile"));
 
         return;
       }
@@ -94,9 +131,7 @@ function ProfilePage() {
         phone: data.phone,
       }));
 
-      notify.success(
-        "Profile updated successfully"
-      );
+      notify.success(t("profile_updated"));
       window.dispatchEvent(
         new Event("profileUpdated")
       );
@@ -106,9 +141,7 @@ function ProfilePage() {
         error
       );
 
-      notify.error(
-        "Failed to update profile"
-      );
+      notify.error(t("failed_to_update_profile"));
 
     } finally {
       setSaving(false);
@@ -118,7 +151,7 @@ function ProfilePage() {
   if (loading) {
     return (
       <div className="profile-page">
-        Loading...
+        {t("loading")}
       </div>
     );
   }
@@ -126,7 +159,7 @@ function ProfilePage() {
   if (!user) {
     return (
       <div className="profile-page">
-        Failed to load profile.
+        {t("failed_to_load_profile")}
       </div>
     );
   }
@@ -134,7 +167,7 @@ function ProfilePage() {
   return (
     <div className="profile-page">
 
-      <h1>My Profile</h1>
+      <h1>{t("my_profile")}</h1>
 
       <div className="profile-card">
 
@@ -179,9 +212,7 @@ function ProfilePage() {
   ];
 
   if (!allowedTypes.includes(file.type)) {
-    notify.error(
-      "Please select a JPG, PNG or WEBP image"
-    );
+    notify.error(t("image_type_not_allowed"));
     e.target.value = "";
     return;
   }
@@ -189,9 +220,7 @@ function ProfilePage() {
   const maxSize = 5 * 1024 * 1024;
 
   if (file.size > maxSize) {
-    notify.error(
-      "Image must be smaller than 5 MB"
-    );
+    notify.error(t("image_too_large"));
     e.target.value = "";
     return;
   }
@@ -209,7 +238,7 @@ function ProfilePage() {
         <div className="profile-details">
 
           <div>
-            <strong>First Name</strong>
+            <strong>{t("first_name")}</strong>
 
             <input
               type="text"
@@ -221,7 +250,7 @@ function ProfilePage() {
           </div>
 
           <div>
-            <strong>Last Name</strong>
+            <strong>{t("last_name")}</strong>
 
             <input
               type="text"
@@ -233,7 +262,7 @@ function ProfilePage() {
           </div>
 
           <div>
-            <strong>Email</strong>
+            <strong>{t("email")}</strong>
 
             <input
               type="email"
@@ -243,7 +272,7 @@ function ProfilePage() {
           </div>
 
           <div>
-            <strong>Phone</strong>
+            <strong>{t("phone")}</strong>
 
             <input
               type="text"
@@ -251,7 +280,7 @@ function ProfilePage() {
               onChange={(e) =>
                 setPhone(e.target.value)
               }
-              placeholder="Enter phone number"
+              placeholder={t("enter_phone_number")}
             />
           </div>
 
@@ -264,12 +293,66 @@ function ProfilePage() {
             disabled={saving}
           >
             {saving
-              ? "Saving..."
-              : "Save Changes"}
+              ? t("saving")
+              : t("save_changes")}
           </button>
         </div>
 
       </div>
+
+      {user.auth_provider !== "google" && (
+        <div className="profile-card profile-password-card">
+          <h2>{t("change_password")}</h2>
+          <p className="profile-password-hint">{t("password_rules_hint")}</p>
+
+          <div className="profile-details">
+            <div>
+              <strong>{t("current_password")}</strong>
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={passwords.current}
+                onChange={(e) =>
+                  setPasswords({ ...passwords, current: e.target.value })
+                }
+              />
+            </div>
+            <div />
+            <div>
+              <strong>{t("new_password")}</strong>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={passwords.next}
+                onChange={(e) =>
+                  setPasswords({ ...passwords, next: e.target.value })
+                }
+              />
+            </div>
+            <div>
+              <strong>{t("confirm_new_password")}</strong>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={passwords.confirm}
+                onChange={(e) =>
+                  setPasswords({ ...passwords, confirm: e.target.value })
+                }
+              />
+            </div>
+          </div>
+
+          <div className="profile-actions">
+            <button
+              className="profile-save-btn"
+              onClick={handleChangePassword}
+              disabled={changingPassword}
+            >
+              {changingPassword ? t("saving") : t("change_password")}
+            </button>
+          </div>
+        </div>
+      )}
 
     </div>
   );

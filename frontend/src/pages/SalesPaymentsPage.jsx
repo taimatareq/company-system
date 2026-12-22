@@ -4,6 +4,7 @@ import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 import AlertModal from "../components/common/AlertModal";
 import PaymentSuccessModal from "../components/common/PaymentSuccessModal";
+import DateInput from "../components/common/DateInput";
 function SalesPaymentsPage() {
   const { t, i18n } = useTranslation();
   const [invoices, setInvoices] = useState([]);
@@ -428,7 +429,7 @@ return (
             {t("payment_date")}
           </label>
 
-          <input
+          <DateInput
             type="datetime-local"
             value={paymentDate}
             onChange={(e) =>

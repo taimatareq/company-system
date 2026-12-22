@@ -16,6 +16,9 @@ function UsersPage({setPage}) {
 });
 
   const [editingUser, setEditingUser] = useState(null);
+  const [currentUserIsSuperuser, setCurrentUserIsSuperuser] = useState(false);
+  // { user, password, confirm } while the "set new password" dialog is open
+  const [passwordTarget, setPasswordTarget] = useState(null);
  useEffect(() => {
     apiFetch("/users/me/")
       .then((res) => {
@@ -24,6 +27,7 @@ function UsersPage({setPage}) {
       })
       .then((data) => {
         setCurrentUserId(data.id);
+        setCurrentUserIsSuperuser(!!data.is_superuser);
 
         const canManageUsers =
         data.is_superuser ||
@@ -108,6 +112,7 @@ const handleToggleActive = async (user) => {
         "User update error:",
         data
       );
+      notify.apiError(data, t("failed_to_update_user_status"));
       return;
     }
 
@@ -127,6 +132,41 @@ const handleToggleActive = async (user) => {
       "User update error:",
       error
     );
+    notify.error(t("failed_to_update_user_status"));
+  }
+};
+const canSetPassword = (user) =>
+  user.id !== currentUserId &&
+  user.auth_provider !== "google" &&
+  (!user.is_superuser || currentUserIsSuperuser);
+
+const handleSetPassword = async () => {
+  const { user, password, confirm } = passwordTarget;
+
+  if (!password || !confirm) {
+    notify.warning(t("fill_all_password_fields"));
+    return;
+  }
+  if (password !== confirm) {
+    notify.warning(t("passwords_do_not_match"));
+    return;
+  }
+  try {
+    const response = await apiFetch(`/users/${user.id}/set-password/`, {
+      method: "POST",
+      body: JSON.stringify({ new_password: password }),
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      notify.apiError(data, t("failed_to_set_password"));
+      return;
+    }
+    setPasswordTarget(null);
+    notify.success(t("password_set"));
+  } catch (error) {
+    console.error("Set password error:", error);
+    notify.error(t("failed_to_set_password"));
   }
 };
 const handleUpdateUser = async () => {
@@ -442,6 +482,17 @@ window.location.reload()
         >
           {t("edit")}
         </button>
+
+        {canSetPassword(user) && (
+          <button
+            className="edit-user-btn set-password-btn"
+            onClick={() =>
+              setPasswordTarget({ user, password: "", confirm: "" })
+            }
+          >
+            {t("set_new_password")}
+          </button>
+        )}
       </div>
 
     </div>
@@ -642,6 +693,69 @@ window.location.reload()
           onClick={handleUpdateUser}
         >
           {t("save_changes")}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
+{passwordTarget && (
+  <div
+    className="user-modal-overlay"
+    onClick={() => setPasswordTarget(null)}
+  >
+    <div
+      className="user-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <h2>
+        {t("set_new_password_for", {
+          name:
+            `${passwordTarget.user.first_name || ""} ${passwordTarget.user.last_name || ""}`.trim() ||
+            passwordTarget.user.username,
+        })}
+      </h2>
+      <p className="set-password-hint">{t("set_new_password_hint")}</p>
+      <p className="set-password-hint">{t("password_rules_hint")}</p>
+
+      <div className="user-form-group">
+        <label>{t("new_password")}</label>
+        <input
+          type="password"
+          autoComplete="new-password"
+          value={passwordTarget.password}
+          onChange={(e) =>
+            setPasswordTarget({ ...passwordTarget, password: e.target.value })
+          }
+        />
+      </div>
+
+      <div className="user-form-group">
+        <label>{t("confirm_new_password")}</label>
+        <input
+          type="password"
+          autoComplete="new-password"
+          value={passwordTarget.confirm}
+          onChange={(e) =>
+            setPasswordTarget({ ...passwordTarget, confirm: e.target.value })
+          }
+        />
+      </div>
+
+      <div className="user-modal-actions">
+        <button
+          type="button"
+          className="create-user-btn"
+          onClick={handleSetPassword}
+        >
+          {t("set_new_password")}
+        </button>
+        <button
+          type="button"
+          className="cancel-btn"
+          onClick={() => setPasswordTarget(null)}
+        >
+          {t("cancel")}
         </button>
       </div>
     </div>

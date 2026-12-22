@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
 import AlertModal from "../components/common/AlertModal";
+import DateInput from "../components/common/DateInput";
 
 function PurchasePaymentsPage() {
   const { t, i18n } = useTranslation();
@@ -489,7 +490,7 @@ const handleAlertClose = async () => {
         <div className="form-group">
           <label>{t("payment_date")}</label>
 
-          <input
+          <DateInput
             type="datetime-local"
             value={paymentDate}
             onChange={(e) =>
