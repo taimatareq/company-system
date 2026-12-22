@@ -3,7 +3,7 @@
 Previous continuation point (2026-12-19) asked to resume sales return decimal regression. That work is done and covered by automated tests; the project then moved to bug fixes and a UI redesign. Details of each change: [CHANGELOG](../CHANGELOG.md). Evidence: [TEST_RESULTS](TEST_RESULTS.md).
 
 ## Highest priority
-0. Full pre-delivery check done 2026-12-21/22 (TEST_RESULTS); fixes for KI-04, KI-24, KI-28, KI-29, KI-30 and the user-update 403 are in the working tree, **not committed yet**. Owner to try the profile "Change password" card and the users page "Set new password" in the running app.
+0. Full pre-delivery check done 2026-12-21/22 (TEST_RESULTS); fixes for KI-04, KI-24, KI-28, KI-29, KI-30 and the user-update 403 committed and pushed (668769a, bac4d27, f8ad6e8, 99d3e28). Owner to try the profile "Change password" card and the users page "Set new password" in the running app.
 1. Owner to review buttons, alerts and Arabic server messages in the running app (UI-01..UI-08 in TEST_CASES).
 2. Decided 2026-12-21: stock-transfer drafts may exceed source stock; saving one asks for confirmation (KI-26).
 3. Continue the UI redesign plan (phases below), each phase reviewed by the owner before commit.
@@ -25,7 +25,11 @@ Previous continuation point (2026-12-19) asked to resume sales return decimal re
 | d4a88bb | Dashboard "Top selling items" chart fix |
 | 6a31c0b | Printed receipts use the system fonts (Inter + Tajawal) |
 | 9635757 | Unified alerts (notify / confirmDialog), Arabic server messages, teal buttons, masculine Arabic wording |
-| (next) | Documentation: AGENTS.md, README.md, CHANGELOG.md, .github/copilot-instructions.md and docs/ added to the repository |
+| 3c612f2 | Documentation: AGENTS.md, README.md, CHANGELOG.md, .github/copilot-instructions.md and docs/ added to the repository |
+| 668769a | Stock transfer draft shortage confirmation (KI-26) + transfer tests |
+| bac4d27 | Full-check fixes: superuser escalation, admin user editing, passwords, delete protection, zero price, whole damage quantities + tests |
+| f8ad6e8 | Themed date picker, profile/password screens, clearer purchase messages |
+| 99d3e28 | Documentation of the full check and decisions |
 
 ### Contents of 9635757 (2026-12-20)
 - **Masculine Arabic wording**: all feminine forms (اختاري، حددي، تأكدي، هل تريدين، هل أنتِ متأكدة) replaced with masculine forms in `i18n.js`, returns pages, stock transfer pages and the two Django admin confirm templates.
@@ -60,7 +64,7 @@ git diff --stat
 - **Alerts**: notifications are toasts (top-center), confirmations are one shared dialog.
 - **Stock transfer drafts** (2026-12-21): may be saved with quantities above source stock after a confirmation; execution still blocks.
 - **Zero prices rejected; damages whole numbers only; exchange rates stay editable by any signed-in user** (2026-12-21).
-- **Date picker** (2026-12-22): one themed `DateInput` component replaces every native date/date-time field (not committed yet).
+- **Date picker** (2026-12-22): one themed `DateInput` component replaces every native date/date-time field (f8ad6e8).
 - **Passwords** (2026-12-21): own change needs the current password; an administrator may set another user's password (all current users are company admins); no forced change at next login.
 
 ## UI redesign plan (owner-approved, phase by phase)
