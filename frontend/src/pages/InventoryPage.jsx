@@ -404,7 +404,7 @@ useEffect(() => {
                   <td>{getOperationLabel(row.operation_type)}</td>
                   <td>
                     {row.operation_date
-                      ? new Date(row.operation_date).toLocaleDateString()
+                      ? new Date(row.operation_date).toLocaleDateString("en-GB")
                       : "-"}
                   </td>
                 </tr>
@@ -581,7 +581,7 @@ useEffect(() => {
                       {balanceResult.last_operation_date
                         ? new Date(
                             balanceResult.last_operation_date
-                          ).toLocaleDateString()
+                          ).toLocaleDateString("en-GB")
                         : "-"}
                     </h3>
                   </div>
@@ -648,7 +648,7 @@ useEffect(() => {
 
                         <td>
                           {row.last_date
-                            ? new Date(row.last_date).toLocaleDateString()
+                            ? new Date(row.last_date).toLocaleDateString("en-GB")
                             : "-"}
                         </td>
                       </tr>

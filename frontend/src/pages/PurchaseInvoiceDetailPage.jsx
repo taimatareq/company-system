@@ -67,7 +67,7 @@ function PurchaseInvoiceDetailPage({ invoiceId, setPage }) {
         <p><strong>{t("supplier")}:</strong> {invoice.supplier}</p>
         <p><strong>{t("branch")}:</strong> {invoice.branch}</p>
         <p><strong>{t("warehouse")}:</strong> {invoice.warehouse}</p>
-        <p><strong>{t("date")}:</strong> {new Date(invoice.invoice_date).toLocaleDateString()}</p>
+        <p><strong>{t("date")}:</strong> {new Date(invoice.invoice_date).toLocaleDateString("en-GB")}</p>
         <p>
   <strong>{t("payment")}:</strong>{" "}
   {t(invoice.payment_type)}

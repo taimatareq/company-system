@@ -171,7 +171,7 @@ function DashboardPage() {
   );
 
   const formatMoney = (value) => {
-    return Number(value || 0).toLocaleString();
+    return Number(value || 0).toLocaleString("en-US");
   };
   const formatFinanceValue = (field) => {
   if (financeLoadState === "loading") {

@@ -203,7 +203,7 @@ const currentInvoices =
                 <td>
                   {new Date(
                     invoice.invoice_date
-                  ).toLocaleDateString()}
+                  ).toLocaleDateString("en-GB")}
                 </td>
 
                 <td>{t(invoice.payment_type)}</td>

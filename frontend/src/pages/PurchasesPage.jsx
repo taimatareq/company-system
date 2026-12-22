@@ -928,10 +928,12 @@ const handleAddItem = async () => {
       </td>
 
       <td>
+        {/* Display-only: a text field, because Chrome/Edge show programmatic values of number fields in the Windows digit style (Arabic-Indic on some client machines). */}
         <input
-          type="number"
+          type="text"
 value={formatDecimal(calculateRow(row).unitSyp, 4)}
           readOnly
+          tabIndex={-1}
         />
       </td>
 

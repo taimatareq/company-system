@@ -234,7 +234,7 @@ function InventoryReportPage() {
 
       <div className="dashboard-card">
         <h3>{t("total_quantity")}</h3>
-        <strong>{totalQuantity.toLocaleString()}</strong>
+        <strong>{totalQuantity.toLocaleString("en-US")}</strong>
       </div>
     </div>
 
@@ -292,7 +292,7 @@ function InventoryReportPage() {
                 <td>
                   {Number(
                     row.quantity || 0
-                  ).toLocaleString()}
+                  ).toLocaleString("en-US")}
                 </td>
 
                 <td>

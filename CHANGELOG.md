@@ -2,6 +2,11 @@
 
 Dates from reported development sessions. Entries do not assert that Git commits or deployment occurred unless confirmed.
 
+## 2026-12-22 — Latin digits everywhere (client report)
+- Client reported the SYP unit price on new invoices shown in Arabic-Indic digits (١٢٣). Cause: the field is a read-only `<input type="number">` filled by the page; Chrome/Edge display such values with the machine's digit settings (the page `lang` is already `en`). Sales and purchase SYP unit fields are now read-only text fields.
+- All locale-dependent display pinned so the browser/Windows language no longer changes digits: 41 number `toLocaleString()` → `"en-US"` (1,234.56), 8 `toLocaleDateString()` + 2 date-time `toLocaleString()` → `"en-GB"` (22/12/2026), returns pages no longer use `ar-SY` dates. Statements, reports, dashboard, inventory, cash boxes, invoices lists/details, damages, expenses.
+- Not changed: editable number fields still display what the user types; a value the page fills in (e.g. the item price after choosing an item) could still follow the client's Windows digit settings (KI-33).
+
 ## 2026-12-22 — Themed date picker
 - The browser's own calendar (Chrome/Edge) cannot be styled, so `frontend/src/components/common/DateInput.jsx` draws its own: brand colors, Levantine Arabic month names (كانون الثاني…), week starting Saturday in Arabic / Sunday in English, month/year view (click the title), Today / Now, Clear (date filters), hour and minute selects for date-time fields, keyboard arrows / PageUp / PageDown / Escape, opens in a portal so modals don't clip it and flips above the field near the bottom of the screen. Shows dates as DD/MM/YYYY.
 - Purchase form: separate warnings for a missing item, a quantity that is not a positive whole number (same text as sales) and a cost that is not above zero (new key `unit_cost_must_be_positive`); two English-only warnings (due date, invalid item) now translated.

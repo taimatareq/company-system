@@ -891,7 +891,7 @@ if (description.startsWith("purchase_payment:")) {
               <td>
                 {new Date(
                   transaction.created_at
-                ).toLocaleString()}
+                ).toLocaleString("en-GB")}
               </td>
 
              <td

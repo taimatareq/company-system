@@ -78,7 +78,7 @@ if (!invoice) {
 
         <p>
           <strong>{t("date")}:</strong>{" "}
-          {new Date(invoice.invoice_date).toLocaleDateString()}
+          {new Date(invoice.invoice_date).toLocaleDateString("en-GB")}
         </p>
         {invoice.payment_type === "credit" && invoice.due_date && (
         <p>

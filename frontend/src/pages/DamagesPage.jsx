@@ -256,7 +256,7 @@ function DamagesPage() {
 
                     <td>
                       {index === 0 && damage.damage_date
-                        ? new Date(damage.damage_date).toLocaleString()
+                        ? new Date(damage.damage_date).toLocaleString("en-GB")
                         : ""}
                     </td>
 

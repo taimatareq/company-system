@@ -308,22 +308,22 @@ const totalRemainingUSD = filteredInvoices.reduce(
     <div className="dashboard-grid">
       <div className="dashboard-card">
         <h3>{t("total_purchases_usd")}</h3>
-        <strong>${totalUSD.toLocaleString()}</strong>
+        <strong>${totalUSD.toLocaleString("en-US")}</strong>
       </div>
 
       <div className="dashboard-card">
         <h3>{t("total_purchases_syp")}</h3>
-        <strong>SYP {totalSYP.toLocaleString()}</strong>
+        <strong>SYP {totalSYP.toLocaleString("en-US")}</strong>
       </div>
 
       <div className="dashboard-card">
         <h3>{t("paid_usd")}</h3>
-        <strong>${totalPaidUSD.toLocaleString()}</strong>
+        <strong>${totalPaidUSD.toLocaleString("en-US")}</strong>
       </div>
 
       <div className="dashboard-card">
         <h3>{t("remaining_usd")}</h3>
-        <strong>${totalRemainingUSD.toLocaleString()}</strong>
+        <strong>${totalRemainingUSD.toLocaleString("en-US")}</strong>
       </div>
 
       <div className="dashboard-card">
@@ -376,19 +376,19 @@ const totalRemainingUSD = filteredInvoices.reduce(
                 <td>{invoice.supplier_name || invoice.supplier || "-"}</td>
 
                 <td>
-  ${getNetTotal(invoice).toLocaleString()}
+  ${getNetTotal(invoice).toLocaleString("en-US")}
 </td>
 
 <td>
-  SYP {getNetSYP(invoice).toLocaleString()}
+  SYP {getNetSYP(invoice).toLocaleString("en-US")}
 </td>
 
 <td>
-  ${getNetPaid(invoice).toLocaleString()}
+  ${getNetPaid(invoice).toLocaleString("en-US")}
 </td>
 
 <td>
-  ${getRemaining(invoice).toLocaleString()}
+  ${getRemaining(invoice).toLocaleString("en-US")}
 </td>
 
                 <td>{t("invoice_status_" + getStatus(invoice))}</td>

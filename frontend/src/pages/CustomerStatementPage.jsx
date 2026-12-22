@@ -392,40 +392,40 @@ const clearFilters = () => {
 
           <div className="dashboard-card">
             <h3>{t("total_sales")}</h3>
-            <strong>${totalInvoices.toLocaleString()}</strong>
+            <strong>${totalInvoices.toLocaleString("en-US")}</strong>
           </div>
 
           <div className="dashboard-card">
             <h3>{t("total_payments")}</h3>
-            <strong>${totalPayments.toLocaleString()}</strong>
+            <strong>${totalPayments.toLocaleString("en-US")}</strong>
           </div>
           <div className="dashboard-card">
             <h3>{t("total_sales_returns")}</h3>
-            <strong>${totalReturns.toLocaleString()}</strong>
+            <strong>${totalReturns.toLocaleString("en-US")}</strong>
           </div>
 
           <div className="dashboard-card">
             <h3>{t("total_sales_refunds")}</h3>
-            <strong>${totalRefunds.toLocaleString()}</strong>
+            <strong>${totalRefunds.toLocaleString("en-US")}</strong>
           </div>
           <div className="dashboard-card">
   <h3>{t("statement_opening_balance")}</h3>
-  <strong>${openingBalance.toLocaleString()}</strong>
+  <strong>${openingBalance.toLocaleString("en-US")}</strong>
 </div>
 
 <div className="dashboard-card">
   <h3>{t("statement_closing_balance")}</h3>
-  <strong>${currentBalance.toLocaleString()}</strong>
+  <strong>${currentBalance.toLocaleString("en-US")}</strong>
 </div>
 
 <div className="dashboard-card">
   <h3>{t("statement_customer_debt")}</h3>
-  <strong>${customerDebt.toLocaleString()}</strong>
+  <strong>${customerDebt.toLocaleString("en-US")}</strong>
 </div>
 
 <div className="dashboard-card">
   <h3>{t("statement_debt_to_customer")}</h3>
-  <strong>${debtToCustomer.toLocaleString()}</strong>
+  <strong>${debtToCustomer.toLocaleString("en-US")}</strong>
 </div>
         </div>
 
@@ -471,9 +471,9 @@ const clearFilters = () => {
                       }[row.movement] || row.movement)}
                     </td>
                     <td>{row.reference}</td>
-                    <td>${row.debit.toLocaleString()}</td>
-                    <td>${row.credit.toLocaleString()}</td>
-                    <td>${row.balance.toLocaleString()}</td>
+                    <td>${row.debit.toLocaleString("en-US")}</td>
+                    <td>${row.credit.toLocaleString("en-US")}</td>
+                    <td>${row.balance.toLocaleString("en-US")}</td>
                   </tr>
                 ))
               )}
@@ -489,7 +489,7 @@ const clearFilters = () => {
     <td>—</td>
     <td>—</td>
     <td>—</td>
-    <td>${openingBalance.toLocaleString()}</td>
+    <td>${openingBalance.toLocaleString("en-US")}</td>
   </tr>
 )}
             </tbody>

@@ -572,9 +572,7 @@ useEffect(() => {
 
   const formatDate = (date) => {
     if (!date) return "-";
-    return new Date(date).toLocaleDateString(
-      ar ? "ar-SY" : "en-US"
-    );
+    return new Date(date).toLocaleDateString("en-GB") // 0-9 digits in both languages;
   };
 
   return (

@@ -183,7 +183,7 @@ const currentInvoices =
               <td>{invoice.warehouse}</td>
 
               <td>
-                {new Date(invoice.invoice_date).toLocaleDateString()}
+                {new Date(invoice.invoice_date).toLocaleDateString("en-GB")}
               </td>
 
               <td>{t(invoiceStatusKey(invoice))}</td>

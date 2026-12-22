@@ -264,7 +264,7 @@ function ExpensesPage() {
                     {expense.expense_date
                       ? new Date(
                           expense.expense_date
-                        ).toLocaleDateString()
+                        ).toLocaleDateString("en-GB")
                       : "-"}
                   </td>
 

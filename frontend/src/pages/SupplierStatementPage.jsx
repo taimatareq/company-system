@@ -399,39 +399,39 @@ const clearFilters = () => {
               <div className="dashboard-card">
         <h3>{t("opening_balance")}</h3>
         <strong>
-          ${openingBalance.toLocaleString()}
+          ${openingBalance.toLocaleString("en-US")}
         </strong>
       </div>
       <div className="dashboard-card">
         <h3>{t("total_purchases")}</h3>
         <strong>
-          ${totalPurchases.toLocaleString()}
+          ${totalPurchases.toLocaleString("en-US")}
         </strong>
       </div>
 
       <div className="dashboard-card">
         <h3>{t("total_payments")}</h3>
         <strong>
-          ${totalPayments.toLocaleString()}
+          ${totalPayments.toLocaleString("en-US")}
         </strong>
       </div>
 <div className="dashboard-card">
   <h3>{t("total_purchase_returns")}</h3>
   <strong>
-    ${totalReturns.toLocaleString()}
+    ${totalReturns.toLocaleString("en-US")}
   </strong>
 </div>
 
 <div className="dashboard-card">
   <h3>{t("total_supplier_refunds")}</h3>
   <strong>
-    ${totalRefunds.toLocaleString()}
+    ${totalRefunds.toLocaleString("en-US")}
   </strong>
 </div>
       <div className="dashboard-card">
         <h3>{t("closing_balance")}</h3>
         <strong>
-          ${currentBalance.toLocaleString()}
+          ${currentBalance.toLocaleString("en-US")}
         </strong>
       </div>
 
@@ -460,7 +460,7 @@ const clearFilters = () => {
       <td>—</td>
       <td>—</td>
       <td>—</td>
-      <td>${openingBalance.toLocaleString()}</td>
+      <td>${openingBalance.toLocaleString("en-US")}</td>
     </tr>
   )}
 
@@ -494,9 +494,9 @@ const clearFilters = () => {
   )}
 </td>
                 <td>{row.reference}</td>
-                <td>${row.debit.toLocaleString()}</td>
-                <td>${row.credit.toLocaleString()}</td>
-                <td>${row.balance.toLocaleString()}</td>
+                <td>${row.debit.toLocaleString("en-US")}</td>
+                <td>${row.credit.toLocaleString("en-US")}</td>
+                <td>${row.balance.toLocaleString("en-US")}</td>
               </tr>
             ))
           )}
