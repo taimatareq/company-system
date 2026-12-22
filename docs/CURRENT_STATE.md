@@ -7,7 +7,7 @@ Previous continuation point (2026-12-19) asked to resume sales return decimal re
 1. Owner to review buttons, alerts and Arabic server messages in the running app (UI-01..UI-08 in TEST_CASES).
 2. Decided 2026-12-21: stock-transfer drafts may exceed source stock; saving one asks for confirmation (KI-26).
 3. Continue the UI redesign plan (phases below), each phase reviewed by the owner before commit.
-4. Client update is **not** done. Do not touch the client until backup, restore drill, full tests and owner approval (see DEPLOYMENT).
+4. **Client updated to v1.0.1 on 2026-12-22** (owner via AnyDesk): `pg_dump` backup taken and listed (46 tables with data) and copied off the laptop; old folder kept as `company-system-feature-ui-redesign_old_2026-12-22`; `.env` copied, `venv` and `frontend/node_modules` moved; `migrate --plan` showed only purchases 0018, returns 0006/0007, sales 0017, all applied OK; `npm install --legacy-peer-deps` (no audit fix). Owner checked after start: totals, stock and last invoices unchanged, login, password change. Waiting for the client's own use. Rollback: rename folders back and move `venv` / `node_modules` back (migrations only widen fields).
 
 ## Git checkpoint
 - Branch `feature/ui-redesign`, tracking and pushed to `origin/feature/ui-redesign`.

@@ -2,6 +2,9 @@
 
 Dates from reported development sessions. Entries do not assert that Git commits or deployment occurred unless confirmed.
 
+## 2026-12-22 — Client updated to v1.0.1
+Done by the owner over AnyDesk following the update steps: backup first, old folder kept, 4 migrations applied (unit price fields widened), frontend packages installed. Post-update checks passed; client trial pending. See CURRENT_STATE item 4.
+
 ## 2026-12-22 — Client's manual edits carried into the code (v1.0.1)
 Before updating the client, its installed files were compared with the repository. Two manual edits made on the client (2026-11-30) were not in the code and would have been lost:
 - **Google sign-in refused by the server**: `users/views.py` `GOOGLE_LOGIN_ENABLED = False`; `POST /api/users/google-login/` returns 403 "Google login is temporarily disabled." (Arabic in `serverMessages.js`). The login page already hid the button. Test `GoogleLoginDisabledTests`.
