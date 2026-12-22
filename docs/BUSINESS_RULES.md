@@ -52,10 +52,16 @@ Credit status: unpaid if no net payment and positive remaining, partial if some 
 
 ## Stock
 - Stock row per event holds cumulative quantity for warehouse/item, e.g. 43 -> sale 40 -> sales return 42. Latest quantity determines available stock; don't SUM historical quantities.
-- Transfer must use distinct valid warehouses, source availability, paired postings; preserve overall total. Current behavior: a **draft** may be saved even when a quantity exceeds source stock (UI warns, does not block); **execute** re-checks each line against the latest source quantity inside one atomic transaction and rejects the whole transfer if any line is short, so nothing moves. Whether drafts should be blocked is an open owner decision (KNOWN_ISSUES KI-26). Damage records positive quantity and reason; don't assume valuation rules.
+- Transfer must use distinct valid warehouses, source availability, paired postings; preserve overall total. Current behavior: a **draft** may be saved even when a quantity exceeds source stock (UI warns, does not block); **execute** re-checks each line against the latest source quantity inside one atomic transaction and rejects the whole transfer if any line is short, so nothing moves. Owner decision (2026-12-21): keep allowing such drafts; the UI asks for confirmation before saving a draft with a shortage (KI-26). Damage records a positive **whole** quantity (owner decision 2026-12-21, KI-29) and reason; don't assume valuation rules.
 - Validate current quantity under concurrency; a row-level lock on the invoice alone does not prevent two independent sales of same available stock.
 
 ## Rates, decimals, presentation
+Unit prices and costs must be greater than zero (owner decision 2026-12-21, KI-24): sales check the final price, whether typed or taken from the item's retail price; purchases check the USD cost; a value that rounds to 0.0000 is rejected. Historic invoices are not changed.
+
+Master data with history cannot be deleted (KI-28): customers, suppliers, branches, cash boxes, expense categories (and, as before, warehouses and items) return 400 while any related record exists. Deactivate or rename instead.
+
+Users and passwords (2026-12-21, KI-04/KI-30): `is_staff` and `is_superuser` are never accepted from the API. System and company admins may create, edit and deactivate the users they can list, but a company admin cannot modify a system administrator, and nobody can deactivate himself. Everyone changes his own password from the profile page by entering the current one. An administrator may set a new password for another user (for a forgotten password), never for himself; he cannot see passwords; the action is recorded in the Django admin log. Google accounts have no password. Passwords must pass Django's validators (8+ characters, not only digits, not common, not similar to the account). No forced change at next login (owner decision).
+
 See DECIMAL_PRECISION.md. Invoice rate snapshot must remain historical when rates change. Purchases (since d4f2bd4) and sales derive the SYP unit value on the server from the USD unit and the invoice exchange rate; any SYP value sent by the client is ignored. All USD/SYP unit/total computations exact and consistent with persisted values. Money settlement is USD 2dp; only displayed unit prices trim trailing zeros. Keep number direction readable in Arabic and English.
 
 ## Reports and notifications

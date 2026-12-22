@@ -30,6 +30,22 @@ All backend runs use Django's temporary test database (created and destroyed by 
 | 12-20, 9635757 | Jest `invoiceStatus`, `notify`, `serverMessages` | 17 OK |
 | 12-20 | `npm run build` (each change) | Compiled; only pre-existing warnings (KI-16) |
 
+## Full pre-delivery check 2026-12-21 / 2026-12-22 (development workspace, temporary test DB)
+| Step | Command / action | Result |
+|---|---|---|
+| Baseline | `manage.py check`; `makemigrations --check --dry-run` | No issues; no changes |
+| Route audit | script comparing 129 frontend `apiFetch` calls with the 93 backend routes | 0 unmatched |
+| FK audit | review of `on_delete` for master data | Cascading deletes of financial history found (KI-28) |
+| New tests, before fixes | `manage.py test` (full) | 191 tests, 7 failures, all real findings: 5 deletion cascades (KI-28), superuser creation (KI-04), company admin 403 on user update |
+| Frontend, before fixes | Jest | 17/18; the failure was the stale CRA `App.test.js` |
+| After fixes | `manage.py test` (full) | **211 tests OK** |
+| After fixes | `manage.py check`; `makemigrations --check --dry-run` | No issues; no changes (no migrations needed) |
+| After fixes | Jest (all 4 suites) | **19 tests OK** |
+| After fixes | `npm run build` | Compiled; only pre-existing warnings (unused vars, duplicate i18n keys KI-16) |
+
+Areas covered by automated tests: login/tokens, user management and passwords, sales, sales payments and returns, purchases, purchase payments and returns, expenses, cash boxes, exchange rates, items/customers/suppliers/branches/warehouses, inventory and warehouse items, stock transfers (TRF-01/02/03/05), damages (DMG-01/02), POS stations, notifications, dashboard and reports (receivables, payables, top selling, monthly trend, average/last prices), all printed receipts in Arabic and English, authentication required on every receipt.
+Not automated: visual layout, printing on the client printer, Google sign-in, email. Owner to run UI-01..UI-08 and the profile / set-password screens in the running app.
+
 Visual checks (headless Chrome screenshots of the built app or static previews using the built CSS): login EN/AR desktop + 390px mobile, theme components, sidebar EN/AR, Arabic receipt fonts loading inside a blank window, toast/dialog look in RTL, buttons. Authenticated pages were **not** screenshotted (would need a running backend + data); owner to review in the running dev server.
 
 Key scenario values proven by tests:

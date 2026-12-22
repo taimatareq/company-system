@@ -24,6 +24,7 @@ Scope: this repository. Read this file and `docs/CURRENT_STATE.md` at the start 
 
 - Styling goes in `frontend/src/styles/theme.css` (brand tokens `--emesa-*`, loaded after `app.css`). Keep existing class names; prefer overriding in theme.css to editing pages.
 - Messages: `notify.success/error/warning/info/apiError` from `frontend/src/notify.js`. Questions: `await confirmDialog({...})`. Never `alert()`, `window.confirm()`, raw `react-hot-toast`, or `JSON.stringify(errorBody)` shown to users.
+- Date fields: use `components/common/DateInput.jsx`, not native `<input type="date">` / `datetime-local`.
 - New backend error messages: add the Arabic translation to `frontend/src/serverMessages.js`.
 - Arabic UI text uses the masculine form of address. Primary buttons are brand teal, not black.
 - Fonts are self-hosted (`@fontsource`); do not add online font or CDN imports (client may be offline). Receipt windows use `withSystemFonts(html)`.

@@ -6,6 +6,11 @@ Base development URL: `http://127.0.0.1:8000/api`. Frontend uses apiFetch; inspe
 |---|---|
 | /token/ | POST local JWT login (verify refresh path) |
 | /users/me/ | GET current user, role/profile |
+| /users/ | GET users the admin can manage; POST create (system/company admin; `is_staff`/`is_superuser` ignored; password validated) |
+| /users/ID/ | PATCH edit/deactivate (system/company admin; not a system administrator; not self-deactivation) |
+| /users/me/change-password/ | POST `{current_password, new_password}`; own password (2026-12-21) |
+| /users/ID/set-password/ | POST `{new_password}`; admin sets another user's password, not his own (2026-12-21) |
+| /customers/ID/, /suppliers/ID/, /branches/ID/, /cashboxes/ID/, /expense-categories/ID/ | DELETE returns 400 while related records exist (2026-12-21) |
 | /items/, /customers/, /suppliers/, /branches/, /warehouses/ | GET list; verify POST/PATCH CRUD permissions |
 | /warehouses/by-branch/?branch=ID | GET warehouse choices (admin JS) |
 | /items/price/?item=ID | GET price (admin JS) |

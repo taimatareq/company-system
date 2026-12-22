@@ -129,7 +129,7 @@ Fixtures: use independent cash or credit invoice per test unless noted. Return q
 | TRF-02 | P0 | Same warehouse, zero/negative, over-available, foreign org | Rejected, unchanged |
 | TRF-03 | P1 | Transfer 1.25 or 1.1234; service item | Policy audit: validate actual quantity contract, reject unsupported precision, service not stock tracked |
 | TRF-04 | P0 | Concurrent sale/transfer or failure on destination insert | No oversell; atomic paired rollback |
-| TRF-05 | P1 | Draft with line A available (4 of 24) and line B unavailable (333 of 0); save draft, then execute | Draft saves with a non-blocking warning; execute fails with the insufficient-stock message for B; **no** stock moves for A or B; draft stays draft (current policy, KI-26) |
+| TRF-05 | P1 | Draft with line A available (4 of 24) and line B unavailable (333 of 0); save draft, then execute | Inline warning; saving asks for confirmation (Cancel saves nothing, "Save as Draft" saves); execute fails with the insufficient-stock message for B; **no** stock moves for A or B; draft stays draft (owner decision, KI-26) |
 | DMG-01 | P0 | W1=5, damage 1 with reason | W1=4; damage record, stock deduction once |
 | DMG-02 | P0 | Excess, negative, missing reason/invalid item/warehouse | Validate existing rule, no writes for invalid requests |
 | DMG-03 | P1 | Damage qty 1.25 or 1.1234, legacy fractional balance | Policy audit quantity scale; no silent loss; verify movement and report |

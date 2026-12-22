@@ -2,6 +2,24 @@
 
 Dates from reported development sessions. Entries do not assert that Git commits or deployment occurred unless confirmed.
 
+## 2026-12-22 — Themed date picker
+- The browser's own calendar (Chrome/Edge) cannot be styled, so `frontend/src/components/common/DateInput.jsx` draws its own: brand colors, Levantine Arabic month names (كانون الثاني…), week starting Saturday in Arabic / Sunday in English, month/year view (click the title), Today / Now, Clear (date filters), hour and minute selects for date-time fields, keyboard arrows / PageUp / PageDown / Escape, opens in a portal so modals don't clip it and flips above the field near the bottom of the screen. Shows dates as DD/MM/YYYY.
+- Purchase form: separate warnings for a missing item, a quantity that is not a positive whole number (same text as sales) and a cost that is not above zero (new key `unit_cost_must_be_positive`); two English-only warnings (due date, invalid item) now translated.
+- Drop-in for all 19 `<input type="date">` / `type="datetime-local"` in 12 pages: same value formats ("YYYY-MM-DD", "YYYY-MM-DDTHH:mm") and `onChange(e.target.value)`, so no page logic changed. Styles in `theme.css` ("Date picker"), keys `datepicker_*` in `i18n.js`. Tests: `DateInput.test.js` (7). Frontend total 26 passing.
+
+## 2026-12-21/22 — Full pre-delivery check and fixes
+Full check of every module before delivery (details and counts in TEST_RESULTS). New tests: `stock_transfers/tests.py`, `users/tests.py`, `cashboxes/tests.py` (master data, cash boxes, deletion safety), `sales/test_reports_receipts.py`, `purchases/test_reports_receipts.py`, `damages/test_api.py` (incl. POS station CRUD), `sales/test_zero_price.py`. The default CRA `App.test.js` (looked for "learn react") replaced by a login-form smoke test. Fixes from the findings, approved by the owner:
+- **Security (KI-04)**: `is_staff` / `is_superuser` read-only in `UserSerializer`; a company admin could create a superuser.
+- **User editing**: `UserUpdateView` allowed only `is_staff` (company admins got 403 when editing or deactivating). Now system/company admins, on the users they can list (shared `manageable_users`); a company admin cannot modify a system administrator.
+- **Passwords (KI-30)**: `POST /api/users/me/change-password/` (current password required) and `POST /api/users/<id>/set-password/` (admin sets another user's password, not his own; logged with `LogEntry`). Password validators also applied at user creation. Profile page translated (was English-only) with a change-password card; users page has "Set new password".
+- **Deletion safety (KI-28)**: `core/deletion.py` `ProtectedDeleteMixin` on customers, suppliers, branches, cash boxes, expense categories.
+- **Zero price (KI-24)**: rejected on sales (final price) and purchases (USD cost).
+- **Damages (KI-29)**: whole quantities only (serializer + damage form input step 1).
+- Purchase creation errors now show the server reason (`notify.apiError`); toggling a user's status shows an error instead of failing silently. New server messages translated in `serverMessages.js`.
+
+## 2026-12-21 — Stock transfer draft confirmation
+- Owner decided drafts may exceed source stock (KI-26). `StockTransferFormPage.jsx` now asks for confirmation (`confirmDialog`) before saving a new or edited draft whose quantity exceeds the source stock shown; Cancel saves nothing. Execution behavior unchanged (server re-checks, atomic).
+
 ## 2026-12-20 — UI redesign, unified alerts, translations
 Committed and pushed to `feature/ui-redesign`:
 - `e182a0f` EMESA brand theme: new `frontend/src/styles/theme.css` (imported after `app.css`) with paper/ink/teal/gold tokens for cards, buttons, inputs, tables, modals. Fonts self-hosted through `@fontsource` (Inter, Space Grotesk, Tajawal, JetBrains Mono), installed with `--legacy-peer-deps`; the online Google Fonts import was removed so the client works offline. Login page redesigned (aurora background, decorative preview cards; Google sign-in hidden by `GOOGLE_LOGIN_ENABLED = false`). Sidebar brand "EMESA BUSINESS" shown as light glass; the floating language button moved to the sidebar footer next to logout.

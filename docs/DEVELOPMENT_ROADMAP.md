@@ -21,7 +21,7 @@ Done: Git scope verified and committed (70ea912); notifications reviewed and fix
 
 ## P1 — UI redesign (owner-reviewed phases)
 - Phase 2 sidebar/header with ☰ menu below 992px (KI-23); phase 3 login in site identity; phase 4 dashboard; phase 5 list pages; phase 6 forms; phase 7 reports/notifications; phase 8 receipts/print layout. Each phase: build, screenshots EN/AR, owner review, then commit.
-- Owner decisions pending: stock transfer draft policy (KI-26), zero-price lines (KI-24).
+- Owner decision pending: zero-price lines (KI-24). Stock transfer draft policy decided (KI-26).
 
 ## P2 — Maintainability
 - Document exact API/schema after repository inspection; add generated API schema if appropriate.

@@ -57,6 +57,7 @@ receipt windows ──withSystemFonts(html)──> document.write (fonts injecte
 | `frontend/src/serverMessages.js` | `translateServerMessage` / `translateServerText`: exact English→Arabic table, regex patterns for messages with values, Arabic labels for DRF field names. |
 | `frontend/src/confirmDialog.js` | `await confirmDialog({ message, title, confirmLabel, danger })` → `true/false`. Replaces `window.confirm`. |
 | `frontend/src/components/common/AppToaster.jsx`, `DialogHost.jsx` | Mounted once in App.js. |
+| `frontend/src/components/common/DateInput.jsx` | Use instead of `<input type="date">` / `type="datetime-local"` (2026-12-22): same value format and `onChange(e.target.value)`; themed calendar rendered in a portal; Arabic month names, Saturday week start. |
 | `frontend/src/components/common/AlertModal.jsx` | Legacy API kept: shows a toast and closes immediately; with `requireAction` it renders a dialog (used when OK must trigger something, e.g. opening a print window). |
 | `frontend/src/components/common/ConfirmModal.jsx` | The single confirmation dialog look (`danger`, `confirmLabel`). |
 | `frontend/src/receiptFonts.js` | `withSystemFonts(html)` injects Inter/Tajawal `@font-face` into receipt HTML before writing it to a blank window. |

@@ -1,10 +1,11 @@
-# Current state — continuation point, 2026-12-20
+# Current state — continuation point, 2026-12-22
 
 Previous continuation point (2026-12-19) asked to resume sales return decimal regression. That work is done and covered by automated tests; the project then moved to bug fixes and a UI redesign. Details of each change: [CHANGELOG](../CHANGELOG.md). Evidence: [TEST_RESULTS](TEST_RESULTS.md).
 
 ## Highest priority
+0. Full pre-delivery check done 2026-12-21/22 (TEST_RESULTS); fixes for KI-04, KI-24, KI-28, KI-29, KI-30 and the user-update 403 are in the working tree, **not committed yet**. Owner to try the profile "Change password" card and the users page "Set new password" in the running app.
 1. Owner to review buttons, alerts and Arabic server messages in the running app (UI-01..UI-08 in TEST_CASES).
-2. Owner decision pending: may a stock-transfer **draft** be saved when a quantity exceeds source stock? (see KI-26).
+2. Decided 2026-12-21: stock-transfer drafts may exceed source stock; saving one asks for confirmation (KI-26).
 3. Continue the UI redesign plan (phases below), each phase reviewed by the owner before commit.
 4. Client update is **not** done. Do not touch the client until backup, restore drill, full tests and owner approval (see DEPLOYMENT).
 
@@ -41,7 +42,10 @@ git log -5 --oneline
 git diff --stat
 ```
 
-## Last verified local state (2026-12-20)
+## Last verified local state (2026-12-22)
+- Full backend suite: **211 tests OK**; Jest 19 OK; build compiles; `check` and migration drift clean. No migrations added.
+
+## Previous verified state (2026-12-20)
 - `python manage.py check`: no issues. `python manage.py makemigrations --check --dry-run`: no changes (no migrations added since 70ea912).
 - Full backend suite `python manage.py test`: **140 tests, OK** (after d4f2bd4). Later subset `python manage.py test returns sales purchases expenses`: 124 OK (after receipt template change).
 - Frontend: `npm run build` compiles (only pre-existing warnings: unused vars, duplicate i18n keys). Jest: `invoiceStatus`, `notify`, `serverMessages` — 17 tests pass.
@@ -54,6 +58,10 @@ git diff --stat
 - **UI identity** follows https://emesaanalytica.com/ (paper/ink/teal/gold palette, Inter / Space Grotesk / Tajawal / JetBrains Mono), with teal primary buttons instead of ink at the owner's request.
 - **Arabic UI addresses the user in the masculine form.**
 - **Alerts**: notifications are toasts (top-center), confirmations are one shared dialog.
+- **Stock transfer drafts** (2026-12-21): may be saved with quantities above source stock after a confirmation; execution still blocks.
+- **Zero prices rejected; damages whole numbers only; exchange rates stay editable by any signed-in user** (2026-12-21).
+- **Date picker** (2026-12-22): one themed `DateInput` component replaces every native date/date-time field (not committed yet).
+- **Passwords** (2026-12-21): own change needs the current password; an administrator may set another user's password (all current users are company admins); no forced change at next login.
 
 ## UI redesign plan (owner-approved, phase by phase)
 | Phase | Scope | Status |
