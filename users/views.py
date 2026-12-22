@@ -538,10 +538,21 @@ class SendEmailCodeView(APIView):
         return Response({
             "detail": "Verification code sent."
         })
+# Google sign-in is switched off for the current client (owner decision 2026-12-22).
+# The login page hides the button; the server must refuse the request as well.
+GOOGLE_LOGIN_ENABLED = False
+
+
 class GoogleLoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        if not GOOGLE_LOGIN_ENABLED:
+            return Response(
+                {"detail": "Google login is temporarily disabled."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         credential = request.data.get("credential")
 
         if not credential:

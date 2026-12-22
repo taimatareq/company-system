@@ -2,6 +2,12 @@
 
 Dates from reported development sessions. Entries do not assert that Git commits or deployment occurred unless confirmed.
 
+## 2026-12-22 — Client's manual edits carried into the code (v1.0.1)
+Before updating the client, its installed files were compared with the repository. Two manual edits made on the client (2026-11-30) were not in the code and would have been lost:
+- **Google sign-in refused by the server**: `users/views.py` `GOOGLE_LOGIN_ENABLED = False`; `POST /api/users/google-login/` returns 403 "Google login is temporarily disabled." (Arabic in `serverMessages.js`). The login page already hid the button. Test `GoogleLoginDisabledTests`.
+- **Sidebar**: the "System administration" item (shown to superusers) removed from `Layout.jsx`, as on the client. The page itself is unchanged.
+- Other client edits were already covered (user editing limited to admins; net debt in notifications; Google button hidden) or were formatting only.
+
 ## 2026-12-22 — Latin digits everywhere (client report)
 - Client reported the SYP unit price on new invoices shown in Arabic-Indic digits (١٢٣). Cause: the field is a read-only `<input type="number">` filled by the page; Chrome/Edge display such values with the machine's digit settings (the page `lang` is already `en`). Sales and purchase SYP unit fields are now read-only text fields.
 - All locale-dependent display pinned so the browser/Windows language no longer changes digits: 41 number `toLocaleString()` → `"en-US"` (1,234.56), 8 `toLocaleDateString()` + 2 date-time `toLocaleString()` → `"en-GB"` (22/12/2026), returns pages no longer use `ar-SY` dates. Statements, reports, dashboard, inventory, cash boxes, invoices lists/details, damages, expenses.

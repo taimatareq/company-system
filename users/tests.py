@@ -285,3 +285,21 @@ class PasswordTests(TestCase):
         self.assertEqual(create.status_code, 400)
         self.assertFalse(User.objects.filter(username="weak_new").exists())
 
+
+
+class GoogleLoginDisabledTests(TestCase):
+    """Owner decision 2026-12-22: Google sign-in is refused by the server."""
+
+    def test_google_login_is_refused_without_creating_users(self):
+        users_before = User.objects.count()
+        response = APIClient().post(
+            "/api/users/google-login/",
+            {"credential": "synthetic-credential"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            response.data["detail"], "Google login is temporarily disabled."
+        )
+        self.assertNotIn("access", response.data)
+        self.assertEqual(User.objects.count(), users_before)

@@ -122,18 +122,6 @@ useEffect(() => {
   >
 <span>{t("dashboard")}</span>  
 </div>
-{currentUser?.is_superuser && (
-  <div
-    className={
-      page === "system-administration"
-        ? "menu-item active"
-        : "menu-item"
-    }
-    onClick={() => setPage("system-administration")}
-  >
-    <span>{t("system_administration")}</span>
-  </div>
-)}
   <div
 className={
 page==="administration"

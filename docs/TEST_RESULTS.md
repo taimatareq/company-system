@@ -43,7 +43,9 @@ All backend runs use Django's temporary test database (created and destroyed by 
 | After fixes | Jest (all 4 suites) | **19 tests OK** |
 | After fixes | `npm run build` | Compiled; only pre-existing warnings (unused vars, duplicate i18n keys KI-16) |
 
-Areas covered by automated tests: login/tokens, user management and passwords, sales, sales payments and returns, purchases, purchase payments and returns, expenses, cash boxes, exchange rates, items/customers/suppliers/branches/warehouses, inventory and warehouse items, stock transfers (TRF-01/02/03/05), damages (DMG-01/02), POS stations, notifications, dashboard and reports (receivables, payables, top selling, monthly trend, average/last prices), all printed receipts in Arabic and English, authentication required on every receipt.
+| v1.0.1 (2026-12-22) | `manage.py test` (full); `check`; drift; Jest; build | **213 tests OK**; no issues; no changes; **26 Jest OK**; compiled (only pre-existing warnings) |
+
+Areas covered by automated tests: login/tokens, Google sign-in refused, user management and passwords, sales, sales payments and returns, purchases, purchase payments and returns, expenses, cash boxes, exchange rates, items/customers/suppliers/branches/warehouses, inventory and warehouse items, stock transfers (TRF-01/02/03/05), damages (DMG-01/02), POS stations, notifications, dashboard and reports (receivables, payables, top selling, monthly trend, average/last prices), all printed receipts in Arabic and English, authentication required on every receipt.
 Not automated: visual layout, printing on the client printer, Google sign-in, email. Owner to run UI-01..UI-08 and the profile / set-password screens in the running app.
 
 Visual checks (headless Chrome screenshots of the built app or static previews using the built CSS): login EN/AR desktop + 390px mobile, theme components, sidebar EN/AR, Arabic receipt fonts loading inside a blank window, toast/dialog look in RTL, buttons. Authenticated pages were **not** screenshotted (would need a running backend + data); owner to review in the running dev server.

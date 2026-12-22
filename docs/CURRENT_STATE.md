@@ -30,6 +30,8 @@ Previous continuation point (2026-12-19) asked to resume sales return decimal re
 | bac4d27 | Full-check fixes: superuser escalation, admin user editing, passwords, delete protection, zero price, whole damage quantities + tests |
 | f8ad6e8 | Themed date picker, profile/password screens, clearer purchase messages |
 | 99d3e28 | Documentation of the full check and decisions |
+| eb40646 | Latin digits regardless of the client locale (KI-33); tagged `v1.0.0` |
+| (v1.0.1) | Client manual edits carried into the code: server refuses Google sign-in, sidebar "System administration" removed; tagged `v1.0.1` |
 
 ### Contents of 9635757 (2026-12-20)
 - **Masculine Arabic wording**: all feminine forms (اختاري، حددي، تأكدي، هل تريدين، هل أنتِ متأكدة) replaced with masculine forms in `i18n.js`, returns pages, stock transfer pages and the two Django admin confirm templates.
@@ -58,7 +60,8 @@ git diff --stat
 ## Owner decisions recorded in this period
 - **Single company for now** (2026-12-19): do not add new organization/tenant filters to fixes. Existing scoping code is kept, not removed. Revisit before SaaS (KI-03).
 - **Fully returned invoices**: an unpaid credit invoice whose returns cover its total keeps stored status `paid` (no remaining debt). The UI shows the label "Fully returned / مرتجعة بالكامل" instead. Display-only; no data change.
-- **Google sign-in** stays hidden on the login page (`GOOGLE_LOGIN_ENABLED = false`).
+- **Google sign-in** stays hidden on the login page (`GOOGLE_LOGIN_ENABLED = false`) and, since 2026-12-22 (v1.0.1), the server refuses it too (`users/views.py` `GOOGLE_LOGIN_ENABLED = False`), as the client had patched by hand.
+- **Sidebar "System administration"** item removed (2026-12-22, as on the client).
 - **UI identity** follows https://emesaanalytica.com/ (paper/ink/teal/gold palette, Inter / Space Grotesk / Tajawal / JetBrains Mono), with teal primary buttons instead of ink at the owner's request.
 - **Arabic UI addresses the user in the masculine form.**
 - **Alerts**: notifications are toasts (top-center), confirmations are one shared dialog.

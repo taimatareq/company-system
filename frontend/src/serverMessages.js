@@ -150,6 +150,7 @@ const EXACT = {
   "Google credential is required.": "بيانات Google مطلوبة.",
   "Google email is not verified.": "بريد Google غير مؤكد.",
   "Google login failed.": "فشل تسجيل الدخول عبر Google.",
+  "Google login is temporarily disabled.": "تسجيل الدخول عبر Google متوقف مؤقتاً.",
   "Invalid Google credential.": "بيانات Google غير صحيحة.",
 
   // Reports
