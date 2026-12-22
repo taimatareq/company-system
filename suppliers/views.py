@@ -1,3 +1,4 @@
+from core.deletion import ProtectedDeleteMixin
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
@@ -6,7 +7,8 @@ from .models import Supplier
 from .serializers import SupplierSerializer
 
 
-class SupplierViewSet(viewsets.ModelViewSet):
+class SupplierViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    protected_delete_message = "Supplier has related records and cannot be deleted."
     serializer_class = SupplierSerializer
     permission_classes = [IsAuthenticated]
 

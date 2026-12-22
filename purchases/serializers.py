@@ -36,9 +36,10 @@ class PurchaseInvoiceItemInputSerializer(serializers.Serializer):
     )
 
     def validate_unit_cost_usd(self, value):
-        if value < 0:
+        # Owner decision 2026-12-21: a zero purchase cost is not accepted.
+        if value <= 0:
             raise serializers.ValidationError(
-                "USD unit cost cannot be negative."
+                "USD unit cost must be greater than zero."
             )
         return value
 

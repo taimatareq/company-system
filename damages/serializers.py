@@ -6,6 +6,19 @@ class DamageItemInputSerializer(serializers.Serializer):
     item = serializers.IntegerField()
     quantity = serializers.DecimalField(max_digits=10, decimal_places=2)
 
+    def validate_quantity(self, value):
+        # Owner decision 2026-12-21: whole quantities only, like sales,
+        # purchases and transfers. Existing damage records are unchanged.
+        if value <= 0:
+            raise serializers.ValidationError(
+                "Damage quantity must be greater than zero."
+            )
+        if value != value.to_integral_value():
+            raise serializers.ValidationError(
+                "Damage quantity must be a whole number."
+            )
+        return value
+
 
 class DamageCreateSerializer(serializers.Serializer):
     warehouse = serializers.IntegerField()

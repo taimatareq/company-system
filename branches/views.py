@@ -1,4 +1,4 @@
-
+from core.deletion import ProtectedDeleteMixin
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
@@ -7,7 +7,8 @@ from .models import Branch
 from .serializers import BranchSerializer
 
 
-class BranchViewSet(viewsets.ModelViewSet):
+class BranchViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    protected_delete_message = "Branch has related records and cannot be deleted."
     queryset = Branch.objects.all()
     serializer_class = BranchSerializer
     permission_classes = [IsAuthenticated]

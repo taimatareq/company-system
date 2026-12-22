@@ -360,6 +360,16 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
                 rounding=ROUND_HALF_UP,
             )
 
+            # Owner decision 2026-12-21: a zero (or negative) sale price is
+            # never accepted, whether typed or taken from the item.
+            if unit_price_usd <= 0:
+                raise serializers.ValidationError({
+                    "items": (
+                        f"Unit price must be greater than zero for item "
+                        f"'{item.name}'."
+                    )
+                })
+
             # سعر الليرة يُحسب دائمًا على السيرفر
             unit_price_syp = (
                 unit_price_usd * exchange_rate.usd_to_syp

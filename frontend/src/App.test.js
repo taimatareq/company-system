@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
-  render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+// Smoke test: with no saved session the app renders the login form.
+test('renders the login form when signed out', () => {
+  localStorage.clear();
+  const { container } = render(<App />);
+  expect(container.querySelector('input[type="password"]')).toBeInTheDocument();
 });

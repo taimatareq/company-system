@@ -1,3 +1,4 @@
+from core.deletion import ProtectedDeleteMixin
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
@@ -6,7 +7,8 @@ from .models import Customer
 from .serializers import CustomerSerializer
 
 
-class CustomerViewSet(viewsets.ModelViewSet):
+class CustomerViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    protected_delete_message = "Customer has related records and cannot be deleted."
     queryset = Customer.objects.none()
     serializer_class = CustomerSerializer
     permission_classes = [IsAuthenticated]

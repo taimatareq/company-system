@@ -1,3 +1,4 @@
+from core.deletion import ProtectedDeleteMixin
 from rest_framework import viewsets
 
 from .models import CashBox, CashBoxTransaction
@@ -7,7 +8,8 @@ from .serializers import (
 )
 
 
-class CashBoxViewSet(viewsets.ModelViewSet):
+class CashBoxViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    protected_delete_message = "Cash box has related records and cannot be deleted."
     serializer_class = CashBoxSerializer
 
     def get_queryset(self):

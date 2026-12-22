@@ -1,4 +1,10 @@
+from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import PermissionDenied
 from rest_framework import generics
 from rest_framework.permissions import IsAdminUser
 from rest_framework import serializers
@@ -45,6 +51,8 @@ class UserSerializer(serializers.ModelSerializer):
             "organization",
             "is_superuser",
         ]
+        # Privilege flags are never accepted from the API (KI-04).
+        read_only_fields = ["is_staff", "is_superuser"]
 
     def get_phone(self, user):
         profile, created = UserProfile.objects.get_or_create(
@@ -105,9 +113,10 @@ class UserSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         password = self.context["request"].data.get(
             "password"
-        )
+        ) or ""
 
         user = User(**validated_data)
+        check_new_password(password, user, field="password")
         user.set_password(password)
         user.save()
 
@@ -170,6 +179,43 @@ class UserSerializer(serializers.ModelSerializer):
 
         return instance
         
+def check_new_password(password, user, field="new_password"):
+    """Raise a 400 unless the password passes AUTH_PASSWORD_VALIDATORS."""
+    if not password:
+        raise serializers.ValidationError({field: ["Password is required."]})
+    try:
+        validate_password(password, user)
+    except DjangoValidationError as error:
+        raise serializers.ValidationError({field: list(error.messages)})
+
+
+def manageable_users(user):
+    """Users an administrator may see and manage (same as the user list)."""
+    if user.is_superuser:
+        return User.objects.all().order_by("id")
+
+    membership = OrganizationMembership.objects.filter(
+        user=user,
+        is_active=True,
+        organization__is_active=True,
+    ).first()
+
+    if not membership:
+        return User.objects.none()
+
+    return User.objects.filter(
+        organization_membership__organization=membership.organization,
+        organization_membership__is_active=True,
+    ).order_by("id")
+
+
+def ensure_can_manage(request_user, target_user):
+    if target_user.is_superuser and not request_user.is_superuser:
+        raise PermissionDenied(
+            "You cannot modify a system administrator account."
+        )
+
+
 class IsSystemOrCompanyAdmin(BasePermission):
     def has_permission(self, request, view):
         user = request.user
@@ -193,25 +239,8 @@ class UserListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsSystemOrCompanyAdmin]
 
     def get_queryset(self):
-        user = self.request.user
+        return manageable_users(self.request.user)
 
-        # System Admin can see all users
-        if user.is_superuser:
-            return User.objects.all().order_by("id")
-
-        membership = OrganizationMembership.objects.filter(
-            user=user,
-            is_active=True,
-            organization__is_active=True,
-        ).first()
-
-        if not membership:
-            return User.objects.none()
-
-        return User.objects.filter(
-            organization_membership__organization=membership.organization,
-            organization_membership__is_active=True,
-        ).order_by("id")    
     @transaction.atomic
     def perform_create(self, serializer):
         current_user = self.request.user
@@ -242,14 +271,17 @@ class UserListCreateView(generics.ListCreateAPIView):
                 is_active=True,
             )
 class UserUpdateView(generics.UpdateAPIView):
-    queryset = User.objects.all()
     serializer_class = UserSerializer
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSystemOrCompanyAdmin]
 
     http_method_names = ["patch"]
 
+    def get_queryset(self):
+        return manageable_users(self.request.user)
+
     def patch(self, request, *args, **kwargs):
         target_user = self.get_object()
+        ensure_can_manage(request.user, target_user)
 
         if (
             target_user == request.user
@@ -268,6 +300,81 @@ class UserUpdateView(generics.UpdateAPIView):
             *args,
             **kwargs
         )
+class SetUserPasswordView(APIView):
+    """An administrator sets a new password for another user.
+
+    Administrators cannot see passwords, only replace them. Their own
+    password is changed from the profile page with the current password.
+    """
+    permission_classes = [IsSystemOrCompanyAdmin]
+
+    def post(self, request, pk):
+        target_user = get_object_or_404(manageable_users(request.user), pk=pk)
+
+        if target_user == request.user:
+            return Response(
+                {"detail": "Change your own password from your profile page."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ensure_can_manage(request.user, target_user)
+        if not target_user.has_usable_password():
+            return Response(
+                {"detail": "This account signs in with Google and has no password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        new_password = request.data.get("new_password") or ""
+        check_new_password(new_password, target_user)
+        target_user.set_password(new_password)
+        target_user.save(update_fields=["password"])
+
+        # Recorded in the admin "recent actions" log: who set whose password.
+        LogEntry.objects.create(
+            user=request.user,
+            content_type=ContentType.objects.get_for_model(User),
+            object_id=str(target_user.pk),
+            object_repr=str(target_user)[:200],
+            action_flag=CHANGE,
+            change_message=f"Password set by {request.user.username}.",
+        )
+
+        return Response({"detail": "Password updated successfully."})
+
+
+class ChangeOwnPasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+
+        if not user.has_usable_password():
+            return Response(
+                {"detail": "This account signs in with Google and has no password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        current_password = request.data.get("current_password") or ""
+        new_password = request.data.get("new_password") or ""
+
+        if not user.check_password(current_password):
+            return Response(
+                {"current_password": ["Current password is incorrect."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if new_password == current_password:
+            return Response(
+                {"new_password": [
+                    "The new password must be different from the current password."
+                ]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        check_new_password(new_password, user)
+
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        return Response({"detail": "Password changed successfully."})
+
+
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated

@@ -1,3 +1,4 @@
+from core.deletion import ProtectedDeleteMixin
 from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
@@ -77,7 +78,8 @@ class ExpenseViewSet(viewsets.ModelViewSet):
             }
         )
 
-class ExpenseCategoryViewSet(viewsets.ModelViewSet):
+class ExpenseCategoryViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    protected_delete_message = "Expense category has related records and cannot be deleted."
     queryset = ExpenseCategory.objects.all().order_by("-id")
     serializer_class = ExpenseCategorySerializer
     permission_classes = [IsAuthenticated]
