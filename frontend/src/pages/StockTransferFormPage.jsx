@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import notify from "../notify";
+import confirmDialog from "../confirmDialog";
 import { apiFetch } from "../api";
+import DateInput from "../components/common/DateInput";
 
 
 function StockTransferFormPage({ setPage }) {
@@ -123,6 +125,19 @@ function StockTransferFormPage({ setPage }) {
     duplicateItem: isArabic
       ? "المادة مضافة مسبقاً"
       : "This item has already been added",
+
+    draftShortageTitle: isArabic
+      ? "الكمية أكبر من الرصيد"
+      : "Quantity exceeds stock",
+
+    draftShortageMessage: (count) =>
+      isArabic
+        ? `${count === 1 ? "مادة واحدة" : `${count} مواد`} بكمية أكبر من الرصيد الحالي في المستودع المصدر.\nسيتم الحفظ كمسودة فقط، ولن يمكن تنفيذ النقل حتى يتوفر الرصيد.`
+        : `${count === 1 ? "1 item has" : `${count} items have`} a quantity above the current stock in the source warehouse.\nIt will be saved as a draft only and cannot be executed until the stock is available.`,
+
+    saveDraftAnyway: isArabic
+      ? "حفظ كمسودة"
+      : "Save as Draft",
 
     sourceRequired: isArabic
       ? "اختر المستودع المصدر"
@@ -892,6 +907,26 @@ function StockTransferFormPage({ setPage }) {
     };
 
 
+  // Drafts may exceed stock (owner decision, KI-26); ask before saving one.
+  const confirmDraftShortage = async () => {
+    const shortCount = transferItems.filter(
+      (row) =>
+        row.stock !== null &&
+        Number(row.quantity) > Number(row.stock)
+    ).length;
+
+    if (shortCount === 0) {
+      return true;
+    }
+
+    return confirmDialog({
+      title: text.draftShortageTitle,
+      message: text.draftShortageMessage(shortCount),
+      confirmLabel: text.saveDraftAnyway,
+    });
+  };
+
+
   const buildPayload = () => {
     return {
       from_warehouse:
@@ -939,6 +974,14 @@ function StockTransferFormPage({ setPage }) {
         !validateForm(
           executeImmediately
         )
+      ) {
+        return;
+      }
+
+
+      if (
+        !executeImmediately &&
+        !(await confirmDraftShortage())
       ) {
         return;
       }
@@ -1022,6 +1065,11 @@ function StockTransferFormPage({ setPage }) {
       if (
         !validateForm(false)
       ) {
+        return false;
+      }
+
+
+      if (!(await confirmDraftShortage())) {
         return false;
       }
 
@@ -1285,7 +1333,7 @@ function StockTransferFormPage({ setPage }) {
             </label>
 
 
-            <input
+            <DateInput
               type="datetime-local"
               dir="ltr"
               value={
