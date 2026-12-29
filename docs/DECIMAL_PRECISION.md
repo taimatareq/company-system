@@ -45,6 +45,9 @@ For 3 units at 22.347 USD, original total 67.04:
 - Return final 1: round(67.041) - 44.69 = 22.35.
 - Sum 67.04, exactly original total. First/second refunds differ by one cent intentionally. With other invoice lines, full return reconciles the entire invoice. UI preview must be server-backed and refresh as prior returns change. Legacy invoices may have different rounding histories — test and flag, never silently change historic amounts. Printed exact line subtotals may differ from allocated return total; explain/handle transparently.
 
+### Invoices with a discount (2026-12-22)
+The cumulative value above is then multiplied by `total / subtotal` of the invoice (per currency) and rounded once more, before subtracting what earlier returns booked. Invoices without a discount are unchanged. Example (SI-0081 with 10%: subtotal 92.41, total 83.17, SYP 14508.57 / 13057.89): returning 1, then 2 of the first line, then the rest books 20.12, 40.22, 22.83 USD (= 83.17) and 3157.67, 6315.35, 3584.87 SYP (= 13057.89). The refund receipt shows the line values and the share of the discount (e.g. 22.35 - 2.23 = 20.12). Code: `sales/services.py` `apply_invoice_discount`, `returns/services.py` `calculate_sales_return_totals`; tests `sales/test_discount.py`.
+
 ## Migration and file scope
 Four migrations applied successfully in local environment:
 - purchases/0018_alter_purchaseinvoiceitem_unit_cost_syp_and_more.py

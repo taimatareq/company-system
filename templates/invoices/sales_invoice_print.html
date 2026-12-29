@@ -198,6 +198,18 @@
     </table>
 
     <div class="totals">
+        {% if invoice.discount_amount_usd > 0 %}
+        <div class="total-row">
+            <span>المجموع قبل الخصم بالدولار</span>
+            <span>{{ invoice.subtotal_usd|floatformat:2 }}</span>
+        </div>
+
+        <div class="total-row">
+            <span>الخصم{% if invoice.discount_type == 'percent' %} ({{ invoice.discount_value|floatformat:"-2" }}%){% endif %}</span>
+            <span>- {{ invoice.discount_amount_usd|floatformat:2 }} / - {{ invoice.discount_amount_syp|floatformat:2 }} ل.س</span>
+        </div>
+        {% endif %}
+
         <div class="total-row">
             <span>الإجمالي بالدولار</span>
             <span>{{ invoice.total_amount_usd|floatformat:2 }}</span>

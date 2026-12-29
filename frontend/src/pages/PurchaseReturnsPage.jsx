@@ -1,4 +1,4 @@
-import { formatApiError } from "../notify";
+import notify, { formatApiError } from "../notify";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -256,7 +256,7 @@ function PurchaseReturnsPage() {
       setCreating(false);
       setEditingId(null);
       await loadReturns();
-      setAlertMessage(isEditing
+      notify.success(isEditing
         ? tr("تم حفظ تعديلات المرتجع بنجاح.", "Return updated successfully.")
         : tr("تم إنشاء المرتجع كمسودة بنجاح.", "Return draft created successfully."));
     } catch (err) {
@@ -272,7 +272,7 @@ function PurchaseReturnsPage() {
     try {
       await request(`/purchase-returns/${id}/`, { method: "DELETE" });
       await loadReturns();
-      setAlertMessage(tr("تم حذف مسودة المرتجع بنجاح.", "Return draft deleted successfully."));
+      notify.success(tr("تم حذف مسودة المرتجع بنجاح.", "Return draft deleted successfully."));
     } catch (err) {
       showError(err);
     } finally {
@@ -452,7 +452,7 @@ const remainingAfter = MoneyDecimal.max(
 
     await loadReturns();
 
-    setAlertMessage(
+    notify.success(
       actualRefund > 0
         ? tr(
             `تم تأكيد المرتجع وتحديث المخزون واستلام مبلغ $${actualRefund.toFixed(2)} من المورد.`,

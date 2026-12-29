@@ -26,6 +26,8 @@ The following are intended/previously observed behavior. Where code does not imp
  
 Services have no stock change. Purchase service does not currently impose sufficient cash balance at purchase; the owner said cash sufficiency is not required for current testing. Do not add a restriction without approval. Verify other cash operations independently. New invoice quantities are positive whole numbers (legacy stock may have fractional snapshots); do not round fractional quantities into integers. Prevent overselling and invalid stock deductions; combine duplicate item rows for stock checks. A successful operation should post once, not on every reload/print.
 
+Sales invoice discount (owner decision 2026-12-22): one discount per sales invoice, an amount in USD or a percent of the subtotal (`discount_type` none / amount / percent, `discount_value` up to 2 places). Subtotal = lines rounded once; discount USD = amount, or subtotal x percent, rounded once; discount SYP = discount USD x invoice rate, rounded once. The discount must be above zero and below the subtotal (percent below 100). `total_amount_usd` / `total_amount_syp` are the amounts after discount, so debt, cash sale settlement, payments limit, notifications and statements use the discounted total. A sales return gives back each line's share of the discount (see DECIMAL_PRECISION); returning everything gives exactly the discounted total. Item price reports (min / max / average price per item) still show line prices before the invoice discount. Purchases have no discount yet.
+
 ## Financial definitions (USD; equivalent SYP invoice value separately)
 ```text
 gross_total = stored original invoice total

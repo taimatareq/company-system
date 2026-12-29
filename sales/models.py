@@ -76,6 +76,22 @@ class SalesInvoice(models.Model):
     exchange_rate = models.ForeignKey(ExchangeRate, on_delete=models.SET_NULL, null=True)
     exchange_rate_value = models.DecimalField(max_digits=18, decimal_places=2, default=0)
 
+    DISCOUNT_TYPES = [
+        ('none', 'No discount'),
+        ('amount', 'Amount (USD)'),
+        ('percent', 'Percent'),
+    ]
+
+    # Invoice-level discount (owner decision 2026-12-22). total_amount_usd /
+    # total_amount_syp stay the amount the customer owes (after discount);
+    # subtotal_* is the sum of the lines before discount.
+    subtotal_usd = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    subtotal_syp = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    discount_type = models.CharField(max_length=10, choices=DISCOUNT_TYPES, default='none')
+    discount_value = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    discount_amount_usd = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    discount_amount_syp = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+
     total_amount = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     total_amount_usd = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     total_amount_syp = models.DecimalField(max_digits=18, decimal_places=2, default=0)

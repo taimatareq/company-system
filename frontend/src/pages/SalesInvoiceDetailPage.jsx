@@ -1,3 +1,4 @@
+import { formatDisplay } from "../components/common/DateInput";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { formatDecimal, toDecimal } from "../numberUtils";
@@ -83,7 +84,7 @@ if (!invoice) {
         {invoice.payment_type === "credit" && invoice.due_date && (
         <p>
           <strong>{t("due_date")}:</strong>{" "}
-          {invoice.due_date}
+          {formatDisplay(invoice.due_date)}
         </p>
       )}
         <p>
@@ -136,6 +137,28 @@ if (!invoice) {
       </table>
 
       <div className="invoice-totals">
+        {toDecimal(invoice.discount_amount_usd || 0).gt(0) && (
+          <>
+            <div>
+              <span>{t("subtotal_before_discount")}</span>
+              <strong dir="ltr">
+                ${toDecimal(invoice.subtotal_usd).toFixed(2)} / {toDecimal(invoice.subtotal_syp).toFixed(2)} SYP
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                {t("discount")}
+                {invoice.discount_type === "percent" &&
+                  ` (${formatDecimal(invoice.discount_value, 2)}%)`}
+              </span>
+              <strong dir="ltr">
+                -${toDecimal(invoice.discount_amount_usd).toFixed(2)} / -{toDecimal(invoice.discount_amount_syp).toFixed(2)} SYP
+              </strong>
+            </div>
+          </>
+        )}
+
         <div>
           <span>{t("total_usd")}</span>
           <strong>${toDecimal(invoice.total_amount_usd).toFixed(2)}</strong>

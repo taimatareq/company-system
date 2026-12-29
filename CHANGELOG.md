@@ -2,6 +2,18 @@
 
 Dates from reported development sessions. Entries do not assert that Git commits or deployment occurred unless confirmed.
 
+## 2026-12-22 — Sales invoice discount (branch `feature/sales-discount`, not released)
+Owner decisions: one discount on the whole sales invoice, an amount ($) or a percent; returns give back each line's share of the discount; sales only for now.
+- `SalesInvoice`: new `subtotal_usd`, `subtotal_syp`, `discount_type`, `discount_value`, `discount_amount_usd`, `discount_amount_syp`. Migration `sales 0018` adds them and fills the subtotal of existing invoices with their total (no recorded amount changes).
+- Totals stored and used everywhere are after discount (cash sale settlement, debts, payments, notifications, statements). Rounding in BUSINESS_RULES / DECIMAL_PRECISION.
+- Returns: share of the discount applied to the cumulative return value; full return reconciles exactly in USD and SYP.
+- Sales page: discount type + value under the lines, subtotal / discount / total after discount (calculation in `frontend/src/salesDiscount.js`, same rounding as the server); invoice details, printed invoice, cash receipt and refund receipt show the discount. Invoice creation errors now use `notify.apiError` (translated) instead of raw "field: message" text.
+- Tests: `sales/test_discount.py` (14, incl. services), `frontend/src/salesDiscount.test.js` (12).
+- Cash box transactions table: Type and Amount headers were swapped (KI-20), now match the cells.
+- Return pages: the sales return confirmation message was shown as an error (red) and purchase return success messages as warnings; both now show as success.
+- Due dates on the sales invoice details and notifications pages shown as DD/MM/YYYY like other dates (were YYYY-MM-DD).
+- Invoice details print: the four total cards (subtotal, discount, totals) shrink to fit the paper instead of being cut off; Back and Print buttons are hidden on paper.
+
 ## 2026-12-22 — Client updated to v1.0.1
 Done by the owner over AnyDesk following the update steps: backup first, old folder kept, 4 migrations applied (unit price fields widened), frontend packages installed. Post-update checks passed; client trial pending. See CURRENT_STATE item 4.
 

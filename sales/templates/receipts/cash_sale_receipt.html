@@ -304,6 +304,37 @@
 
     <div class="summary">
 
+      {% if invoice.discount_amount_usd > 0 %}
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            المجموع قبل الخصم
+          {% else %}
+            Subtotal
+          {% endif %}
+        </span>
+
+        <strong dir="ltr">
+          ${{ invoice.subtotal_usd|floatformat:2 }}
+        </strong>
+      </div>
+
+      <div class="detail">
+        <span>
+          {% if language == 'ar' %}
+            الخصم
+          {% else %}
+            Discount
+          {% endif %}
+          {% if invoice.discount_type == 'percent' %}({{ invoice.discount_value|floatformat:"-2" }}%){% endif %}
+        </span>
+
+        <strong dir="ltr">
+          -${{ invoice.discount_amount_usd|floatformat:2 }}
+        </strong>
+      </div>
+      {% endif %}
+
       <div class="detail">
         <span>
           {% if language == 'ar' %}

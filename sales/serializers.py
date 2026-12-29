@@ -19,7 +19,7 @@ from django.db.models import Sum
 from cashboxes.models import CashBoxTransaction
 from django.utils import timezone
 from django.db import transaction
-from .services import get_sales_invoice_balance
+from .services import calculate_invoice_discount, get_sales_invoice_balance
 class RoundedDecimalField(serializers.DecimalField):
     def validate_precision(self, value):
         try:
@@ -151,6 +151,10 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
             "total_amount",
             "total_amount_usd",
             "total_amount_syp",
+            "subtotal_usd",
+            "subtotal_syp",
+            "discount_amount_usd",
+            "discount_amount_syp",
             "status",
             "is_applied",
             "created_by",
@@ -381,7 +385,51 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
             item_data["unit_price_usd"] = unit_price_usd
             item_data["unit_price_syp"] = unit_price_syp
 
+        self.validate_discount(data, items_data, exchange_rate)
+
         return data
+
+    def validate_discount(self, data, items_data, exchange_rate):
+        """Invoice-level discount: an amount in USD or a percent."""
+        discount_type = data.get("discount_type") or "none"
+        discount_value = data.get("discount_value")
+
+        if discount_type == "none":
+            data["discount_type"] = "none"
+            data["discount_value"] = Decimal("0.00")
+            return
+
+        if discount_value is None or discount_value <= 0:
+            raise serializers.ValidationError({
+                "discount_value": "Discount must be greater than zero."
+            })
+
+        if discount_type == "percent" and discount_value >= 100:
+            raise serializers.ValidationError({
+                "discount_value": "Discount percent must be less than 100."
+            })
+
+        subtotal_usd = sum(
+            (
+                item_data["quantity"] * item_data["unit_price_usd"]
+                for item_data in items_data
+            ),
+            Decimal("0.00"),
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        discount_usd, _ = calculate_invoice_discount(
+            subtotal_usd,
+            discount_type,
+            discount_value,
+            exchange_rate.usd_to_syp,
+        )
+
+        if discount_usd >= subtotal_usd:
+            raise serializers.ValidationError({
+                "discount_value": (
+                    "Discount must be less than the invoice total."
+                )
+            })
     @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop("items")
@@ -457,6 +505,29 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
                 Decimal("0.01"),
                 rounding=ROUND_HALF_UP,
             )
+
+            # الخصم على الفاتورة: الإجمالي المحفوظ هو الصافي بعد الخصم
+            discount_usd, discount_syp = calculate_invoice_discount(
+                total_usd,
+                invoice.discount_type,
+                invoice.discount_value,
+                invoice.exchange_rate_value,
+            )
+
+            invoice.subtotal_usd = total_usd
+            invoice.subtotal_syp = total_syp
+            invoice.discount_amount_usd = discount_usd
+            invoice.discount_amount_syp = discount_syp
+
+            total_usd = total_usd - discount_usd
+            total_syp = total_syp - discount_syp
+
+            if discount_usd > 0 and (total_usd <= 0 or total_syp <= 0):
+                raise ValidationError({
+                    "discount_value": (
+                        "Discount must be less than the invoice total."
+                    )
+                })
 
             # حفظ الإجماليات
             invoice.total_amount_usd = total_usd

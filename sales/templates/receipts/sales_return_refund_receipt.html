@@ -157,6 +157,19 @@
   </tbody>
 </table>
 
+{% if discount_share_usd %}
+<div class="detail">
+  <span>
+    {% if language == 'ar' %}
+      حصة المرتجع من خصم الفاتورة
+    {% else %}
+      Share of the invoice discount
+    {% endif %}
+  </span>
+  <strong>-${{ discount_share_usd|floatformat:2 }}</strong>
+</div>
+{% endif %}
+
 <div class="detail">
   <span>
     {% if language == 'ar' %}

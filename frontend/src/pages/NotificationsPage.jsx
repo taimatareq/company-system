@@ -1,3 +1,4 @@
+import { formatDisplay } from "../components/common/DateInput";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -89,7 +90,7 @@ function NotificationsPage() {
             </td>
 
             <td>
-              {item.due_date || "-"}
+              {formatDisplay(item.due_date) || "-"}
             </td>
                 <td>
   <span className={`due-badge ${item.due_status}`}>

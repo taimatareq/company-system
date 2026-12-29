@@ -7,6 +7,7 @@ from inventory.services import get_latest_quantity
 from cashboxes.models import CashBox, CashBoxTransaction
 from .models import SalesReturnRefund, PurchaseReturnRefund
 from sales.models import SalesInvoice, SalesInvoiceItem
+from sales.services import apply_invoice_discount
 from purchases.services import get_purchase_invoice_balance
 from purchases.models import PurchaseInvoice, PurchaseInvoiceItem
 from .models import (
@@ -211,19 +212,29 @@ def calculate_sales_return_totals(invoice, return_items):
         syp=Sum("total_amount_syp")
     )
 
-    total_usd = (
-        previous_usd + current_usd
-    ).quantize(
-        Decimal("0.01"),
-        rounding=ROUND_HALF_UP
-    ) - (previous_totals["usd"] or Decimal("0.00"))
+    # Cumulative value at the original prices, rounded once; then the
+    # invoice discount share (no change for invoices without a discount),
+    # so that returning everything gives exactly the invoice total.
+    cumulative_usd = apply_invoice_discount(
+        invoice,
+        (previous_usd + current_usd).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        ),
+        "usd",
+    )
 
-    total_syp = (
-        previous_syp + current_syp
-    ).quantize(
-        Decimal("0.01"),
-        rounding=ROUND_HALF_UP
-    ) - (previous_totals["syp"] or Decimal("0.00"))
+    cumulative_syp = apply_invoice_discount(
+        invoice,
+        (previous_syp + current_syp).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        ),
+        "syp",
+    )
+
+    total_usd = cumulative_usd - (previous_totals["usd"] or Decimal("0.00"))
+    total_syp = cumulative_syp - (previous_totals["syp"] or Decimal("0.00"))
 
     if total_usd < 0 or total_syp < 0:
         raise ValidationError(

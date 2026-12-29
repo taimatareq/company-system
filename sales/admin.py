@@ -210,6 +210,9 @@ class SalesInvoiceAdmin(admin.ModelAdmin):
             total_amount_usd=total_usd,
             total_amount_syp=total_syp,
             total_amount=total_syp,
+            # The admin form has no discount: subtotal = total.
+            subtotal_usd=total_usd,
+            subtotal_syp=total_syp,
         )
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)

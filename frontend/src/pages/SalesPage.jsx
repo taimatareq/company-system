@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import AlertModal from "../components/common/AlertModal.jsx";
 import { formatDecimal, toDecimal } from "../numberUtils";
 import DateInput from "../components/common/DateInput";
+import { calculateSalesDiscount } from "../salesDiscount";
 const API_URL = "http://127.0.0.1:8000/api";
 
 function SalesPage({ setPage }) {
@@ -25,6 +26,8 @@ function SalesPage({ setPage }) {
     const [cashBox, setCashBox] = useState("");
     const [exchangeRate, setExchangeRate] = useState("");
     const [dueDate, setDueDate] = useState("");
+    const [discountType, setDiscountType] = useState("none");
+    const [discountValue, setDiscountValue] = useState("");
     const invoiceHeaderReady =
       branch &&
       warehouse &&
@@ -380,6 +383,15 @@ const totalSyp = invoiceItems.reduce(
   (total, row) => total.plus(calculateRow(row).totalSyp),
   toDecimal(0)
 );
+
+// Invoice discount: totals shown and sent are after discount.
+const discount = calculateSalesDiscount({
+  subtotalUsd: totalUsd,
+  subtotalSyp: totalSyp,
+  type: discountType,
+  value: discountValue,
+  rate: usdToSyp,
+});
 const handleCreateInvoice = async () => {
   if (!branch) {
   setAlertMessage(t("please_select_branch"));  return;
@@ -458,6 +470,11 @@ if (invalidPrice) {
   return;
 }
 
+if (discount.error) {
+  setAlertMessage(t(discount.error));
+  return;
+}
+
 const token = sessionStorage.getItem("access_token");
 
 
@@ -491,6 +508,12 @@ const token = sessionStorage.getItem("access_token");
     exchange_rate: exchangeRate
       ? Number(exchangeRate)
       : null,
+
+    discount_type: discountType,
+    discount_value:
+      discountType === "none"
+        ? "0"
+        : formatDecimal(discountValue, 2),
 
     items: invoiceItems.map((row) => ({
       item: Number(row.item),
@@ -535,28 +558,7 @@ if (!response.ok) {
 
   console.error("Invoice creation error:", errorData);
 
-  const errorMessage =
-    typeof errorData === "string"
-      ? errorData
-      : typeof errorData?.detail === "string"
-        ? errorData.detail
-        : typeof errorData?.message === "string"
-          ? errorData.message
-          : Object.entries(errorData || {})
-              .map(([field, messages]) => {
-                const message = Array.isArray(messages)
-                  ? messages.join(", ")
-                  : typeof messages === "string"
-                    ? messages
-                    : JSON.stringify(messages);
-
-                return `${field}: ${message}`;
-              })
-              .join("\n");
-
-  setAlertMessage(
-    errorMessage || t("error_creating_invoice")
-  );
+  notify.apiError(errorData, t("error_creating_invoice"));
 
   return;
 }
@@ -1195,21 +1197,70 @@ input.value = "";
 <div>
   <div className="card table-wrapper">
 
-    <div>
-      <span>{t("total_usd")}</span>
+    <div className="sales-discount-row">
+      <span>{t("subtotal_before_discount")}</span>
 
-      <strong>
-        ${totalUsd.toFixed(2)}
+      <strong dir="ltr">
+        ${discount.subtotalUsd.toFixed(2)} / {discount.subtotalSyp.toFixed(2)} SYP
       </strong>
     </div>
 
-    <br />
+    <div className="sales-discount-row sales-discount-inputs">
+      <label htmlFor="sales-discount-type">{t("discount")}</label>
 
-    <div>
+      <select
+        id="sales-discount-type"
+        value={discountType}
+        onChange={(e) => {
+          setDiscountType(e.target.value);
+          if (e.target.value === "none") setDiscountValue("");
+        }}
+      >
+        <option value="none">{t("discount_type_none")}</option>
+        <option value="amount">{t("discount_type_amount")}</option>
+        <option value="percent">{t("discount_type_percent")}</option>
+      </select>
+
+      {discountType !== "none" && (
+        <input
+          type="text"
+          inputMode="decimal"
+          dir="ltr"
+          aria-label={t("discount_value")}
+          placeholder={discountType === "percent" ? "%" : "$"}
+          value={discountValue}
+          onChange={(e) => setDiscountValue(e.target.value.trim())}
+        />
+      )}
+    </div>
+
+    {discountType !== "none" && (
+      <div className="sales-discount-row">
+        <span>{t("discount")}</span>
+
+        {discount.error && discountValue !== "" ? (
+          <span className="sales-discount-error">{t(discount.error)}</span>
+        ) : (
+          <strong dir="ltr">
+            -${discount.discountUsd.toFixed(2)} / -{discount.discountSyp.toFixed(2)} SYP
+          </strong>
+        )}
+      </div>
+    )}
+
+    <div className="sales-discount-row sales-discount-total">
+      <span>{t("total_usd")}</span>
+
+      <strong>
+        ${discount.totalUsd.toFixed(2)}
+      </strong>
+    </div>
+
+    <div className="sales-discount-row sales-discount-total">
       <span>{t("total_syp")}</span>
 
       <strong>
-        {totalSyp.toFixed(2)} SYP
+        {discount.totalSyp.toFixed(2)} SYP
       </strong>
     </div>
 

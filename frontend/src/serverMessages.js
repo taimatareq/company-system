@@ -43,6 +43,9 @@ const EXACT = {
   "Manual payments are only allowed for credit invoices.": "الدفعات اليدوية مسموحة لفواتير الآجل فقط.",
   "Payment amount cannot exceed two decimal places.": "لا يمكن أن يحتوي مبلغ الدفعة على أكثر من خانتين عشريتين.",
   "Payment amount must be greater than zero.": "يجب أن يكون مبلغ الدفعة أكبر من صفر.",
+  "Discount must be greater than zero.": "يجب أن يكون الخصم أكبر من صفر.",
+  "Discount percent must be less than 100.": "يجب أن تكون نسبة الخصم أقل من 100.",
+  "Discount must be less than the invoice total.": "يجب أن يكون الخصم أقل من إجمالي الفاتورة.",
   "Amount must be greater than zero.": "يجب أن يكون المبلغ أكبر من صفر.",
   "Due date is required for credit invoices.": "تاريخ الاستحقاق مطلوب لفواتير الآجل.",
   "Cash box is required for cash invoices.": "يجب اختيار الصندوق للفواتير النقدية.",
@@ -242,6 +245,8 @@ const PATTERNS = [
 const FIELD_LABELS = {
   amount: "المبلغ",
   quantity: "الكمية",
+  discount_value: "قيمة الخصم",
+  discount_type: "نوع الخصم",
   items: "المواد",
   item: "المادة",
   name: "الاسم",

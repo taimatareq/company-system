@@ -495,7 +495,7 @@ useEffect(() => {
 
     await loadReturns();
 
-    setAlertMessage(
+    setNotice(
       actualRefund.gt(0)
         ? tr(
             `تم تأكيد المرتجع وتحديث المخزون وصرف مبلغ $${actualRefund.toFixed(2)} للعميل.`,

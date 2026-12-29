@@ -985,3 +985,81 @@ table tbody tr:hover {
 .date-done-btn:hover {
   background: var(--emesa-teal-deep);
 }
+
+/* ===== Sales invoice discount (2026-12-22) ===== */
+.sales-discount-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--emesa-line-soft);
+}
+
+.sales-discount-inputs {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.sales-discount-inputs label {
+  font-weight: 600;
+  margin: 0;
+}
+
+.sales-discount-inputs select,
+.sales-discount-inputs input {
+  width: auto;
+  min-width: 140px;
+  max-width: 200px;
+  margin: 0;
+}
+
+.sales-discount-error {
+  color: var(--emesa-danger);
+  font-size: 0.9em;
+}
+
+.sales-discount-total {
+  border-bottom: none;
+  font-size: 1.05em;
+}
+
+.sales-discount-total strong {
+  color: var(--emesa-teal-deep);
+}
+
+/* ===== Invoice details totals: room for subtotal and discount (2026-12-28) ===== */
+.invoice-totals {
+  flex-wrap: wrap;
+}
+
+@media print {
+  /* Four total cards must fit the paper width */
+  .invoice-totals {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .invoice-totals div {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 10px;
+    border-radius: 8px;
+  }
+
+  .invoice-totals span {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+
+  .invoice-totals strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Buttons are not part of the printed invoice */
+  .invoice-actions,
+  .page-header .edit-btn {
+    display: none !important;
+  }
+}

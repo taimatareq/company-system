@@ -186,11 +186,25 @@ class SalesReturnViewSet(BaseReturnViewSet):
                     rounding=ROUND_HALF_UP
                 ),
             })
+        # Invoice discount: the return is worth less than its lines.
+        discount_share_usd = None
+
+        if sales_return.invoice.discount_amount_usd > 0:
+            lines_total = sum(
+                (row["line_total_usd"] for row in returned_items),
+                Decimal("0.00"),
+            )
+            share = lines_total - sales_return.total_amount_usd
+
+            if share > 0:
+                discount_share_usd = share
+
         return render(
             request,
             "receipts/sales_return_refund_receipt.html",
             {
                 "sales_return": sales_return,
+                "discount_share_usd": discount_share_usd,
                 "returned_items": returned_items,
                 "invoice": sales_return.invoice,
                 "refunds": refunds,

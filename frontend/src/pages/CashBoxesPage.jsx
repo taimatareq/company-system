@@ -879,9 +879,9 @@ if (description.startsWith("purchase_payment:")) {
         <thead>
           <tr>
             <th>{t("date")}</th>
-            <th>{t("type")}</th>
-            <th>{t("description")}</th>
             <th>{t("amount")}</th>
+            <th>{t("description")}</th>
+            <th>{t("type")}</th>
           </tr>
         </thead>
 
