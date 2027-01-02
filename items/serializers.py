@@ -14,10 +14,22 @@ class ItemSerializer(serializers.ModelSerializer):
         default=False
     )
 
+    # "Arabic - English" (or the Arabic name alone), for lists and receipts
+    display_name = serializers.CharField(read_only=True)
+
     class Meta:
         model = Item
         fields = "__all__"
         read_only_fields = ["organization"]
+
+    def validate_name(self, value):
+        value = (value or "").strip()
+        if not value:
+            raise serializers.ValidationError("Arabic item name is required.")
+        return value
+
+    def validate_name_en(self, value):
+        return (value or "").strip()
 
     def validate_retail_price(self, value):
         if value < 0:

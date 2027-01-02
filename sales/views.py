@@ -1,3 +1,4 @@
+from items.models import item_display_name
 from django.shortcuts import render
 from rest_framework import viewsets
 from .models import SalesInvoice
@@ -234,7 +235,7 @@ def warehouse_items(request):
 
             data.append({
                 "id": last_record.item.id,
-                "name": last_record.item.name,
+                "name": last_record.item.display_name,
                 "retail_price": last_record.item.retail_price,
                 "available_quantity": quantity,
                 "item_type": last_record.item.item_type,
@@ -248,7 +249,7 @@ def warehouse_items(request):
     for service in services:
         data.append({
             "id": service.id,
-            "name": service.name,
+            "name": service.display_name,
             "retail_price": service.retail_price,
             "available_quantity": 0,
             "item_type": "service",
@@ -310,7 +311,7 @@ def top_selling_items(request):
         .annotate(
             net_quantity=F("quantity") - F("returned_quantity")
         )
-        .values("item_id", "item__name")
+        .values("item_id", "item__name", "item__name_en")
         .annotate(total_quantity=Sum("net_quantity"))
         .filter(total_quantity__gt=0)
         .order_by("-total_quantity", "item_id")[:5]
@@ -318,7 +319,7 @@ def top_selling_items(request):
 
     return Response([
         {
-            "name": row["item__name"],
+            "name": item_display_name(row["item__name"], row["item__name_en"]),
             "quantity": row["total_quantity"]
         }
         for row in data
@@ -669,7 +670,8 @@ def sales_average_price_report(request):
         queryset
         .values(
             "item_id",
-            "item__name"
+            "item__name",
+            "item__name_en",
         )
         .annotate(
             total_quantity=Sum("quantity"),
@@ -718,7 +720,9 @@ def sales_average_price_report(request):
 
         result.append({
             "item_id": row["item_id"],
-            "item_name": row["item__name"],
+            "item_name": item_display_name(
+                row["item__name"], row["item__name_en"]
+            ),
 
             "total_quantity": quantity,
             "returned_quantity": returned,

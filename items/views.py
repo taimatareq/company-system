@@ -196,7 +196,8 @@ def item_by_barcode(request):
         "exists": True,
         "item": {
             "id": item.id,
-            "name": item.name,
+            "name": item.display_name,
+            "name_en": item.name_en,
             "code": item.code,
             "barcode": item.barcode,
             "item_type": item.item_type,

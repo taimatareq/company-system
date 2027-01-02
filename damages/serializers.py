@@ -36,7 +36,7 @@ class DamageCreateSerializer(serializers.Serializer):
 
 
 class DamageItemListSerializer(serializers.ModelSerializer):
-    item_name = serializers.CharField(source="item.name", read_only=True)
+    item_name = serializers.CharField(source="item.display_name", read_only=True)
 
     class Meta:
         model = DamageItem

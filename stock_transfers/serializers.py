@@ -49,7 +49,7 @@ class StockTransferCreateSerializer(serializers.Serializer):
 
 class StockTransferItemSerializer(serializers.ModelSerializer):
     item_name = serializers.CharField(
-        source="item.name",
+        source="item.display_name",
         read_only=True
     )
 

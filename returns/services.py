@@ -616,7 +616,7 @@ def confirm_purchase_return(return_id, cash_box_id=None):
 
         if old_quantity < return_item.quantity:
             raise ValidationError(
-                f"Not enough stock for {item.name}. "
+                f"Not enough stock for {item.display_name}. "
                 f"Available: {old_quantity}"
             )
 

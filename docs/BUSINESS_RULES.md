@@ -28,6 +28,8 @@ Services have no stock change. Purchase service does not currently impose suffic
 
 Sales invoice discount (owner decision 2026-12-22): one discount per sales invoice, an amount in USD or a percent of the subtotal (`discount_type` none / amount / percent, `discount_value` up to 2 places). Subtotal = lines rounded once; discount USD = amount, or subtotal x percent, rounded once; discount SYP = discount USD x invoice rate, rounded once. The discount must be above zero and below the subtotal (percent below 100). `total_amount_usd` / `total_amount_syp` are the amounts after discount, so debt, cash sale settlement, payments limit, notifications and statements use the discounted total. A sales return gives back each line's share of the discount (see DECIMAL_PRECISION); returning everything gives exactly the discounted total. Item price reports (min / max / average price per item) still show line prices before the invoice discount. Purchases have no discount yet.
 
+Item names (owner decision 2026-12-29): `name` is the Arabic name (required), `name_en` the English name (optional). Wherever an item is shown (screens, reports, receipts, printed invoices, messages) it appears as "Arabic - English", or the Arabic name alone when there is no English name.
+
 ## Financial definitions (USD; equivalent SYP invoice value separately)
 ```text
 gross_total = stored original invoice total

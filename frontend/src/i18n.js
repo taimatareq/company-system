@@ -753,6 +753,11 @@ discount_must_be_positive: "Discount must be greater than zero",
 discount_max_two_decimals: "Discount can have at most two decimal places",
 discount_percent_below_100: "Discount percent must be less than 100",
 discount_below_total: "Discount must be less than the invoice total",
+// Item names in two languages (2026-12-29)
+item_name_ar: "Arabic name",
+item_name_en: "English name",
+enter_item_name_ar: "Item name in Arabic (required)",
+enter_item_name_en: "Item name in English (optional)",
         },
       },
 
@@ -1509,6 +1514,11 @@ discount_must_be_positive: "يجب أن يكون الخصم أكبر من صفر
 discount_max_two_decimals: "يجب ألا يزيد الخصم عن خانتين عشريتين",
 discount_percent_below_100: "يجب أن تكون نسبة الخصم أقل من 100",
 discount_below_total: "يجب أن يكون الخصم أقل من إجمالي الفاتورة",
+// أسماء المواد بلغتين (2026-12-29)
+item_name_ar: "الاسم بالعربي",
+item_name_en: "الاسم بالإنجليزي",
+enter_item_name_ar: "اسم المادة بالعربي (إجباري)",
+enter_item_name_en: "اسم المادة بالإنجليزي (اختياري)",
         },
 
       },

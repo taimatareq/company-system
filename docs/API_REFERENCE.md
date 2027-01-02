@@ -27,6 +27,9 @@ Base development URL: `http://127.0.0.1:8000/api`. Frontend uses apiFetch; inspe
 
 Other payment, cash, expense, inventory, transfer, damage, reminder, full report, and invoice/receipt paths: derive from active urls.py/router and frontend API calls. The agent should add a verified endpoint table after inspection; do not invent URLs.
 
+## Items (2026-12-29)
+`/items/` fields include `name` (Arabic, required, trimmed), `name_en` (English, optional) and read-only `display_name` ("Arabic - English"). Read-only item names in other responses (`item_name`, `name` in warehouse items, reports, receipts) are the display name.
+
 ## Purchase create request
 Observed serializer and network payload: integer related IDs, date ISO, items list. Example values synthetic. Use decimal strings (unit values are rounded to 4 places).
 ```json

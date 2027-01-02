@@ -1,3 +1,4 @@
+import { itemLabel } from "../itemName";
 import { useEffect, useState } from "react";
 import notify from "../notify";
 import { apiFetch } from "../api";
@@ -853,7 +854,7 @@ const handleAddItem = async () => {
     key={item.id}
     value={item.id}
   >
-    {item.name}
+    {itemLabel(item)}
     {item.item_type !== "service"
       ? ` (${getItemStock(item.id)})`
       : ""}

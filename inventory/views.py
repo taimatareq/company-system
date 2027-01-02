@@ -1,3 +1,4 @@
+from items.models import item_display_name
 from decimal import Decimal
 
 from django.db.models import Sum
@@ -49,6 +50,7 @@ def item_stock(request):
             "warehouse__name",
             "item_id",
             "item__name",
+            "item__name_en",
         ).distinct()
 
         for row in pairs:
@@ -61,7 +63,9 @@ def item_stock(request):
 
             result.append({
                 "warehouse_name": row["warehouse__name"],
-                "item_name": row["item__name"],
+                "item_name": item_display_name(
+                    row["item__name"], row["item__name_en"]
+                ),
                 "quantity": quantity,
                 "last_date": last_record.operation_date if last_record else None,
                 "status": get_status(quantity),
@@ -106,6 +110,7 @@ def item_stock(request):
         ).values(
             "item_id",
             "item__name",
+            "item__name_en",
         ).distinct()
 
         for row in items:
@@ -117,7 +122,9 @@ def item_stock(request):
             quantity = last_record.quantity if last_record else Decimal("0.00")
 
             result.append({
-                "item_name": row["item__name"],
+                "item_name": item_display_name(
+                    row["item__name"], row["item__name_en"]
+                ),
                 "quantity": quantity,
                 "last_date": last_record.operation_date if last_record else None,
                 "status": get_status(quantity),

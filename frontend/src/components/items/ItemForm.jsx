@@ -6,6 +6,7 @@ function ItemForm({ editingItem, onSave, onCancel }) {
   const { t } = useTranslation();
   const [generateBarcode, setGenerateBarcode] = useState(false);
   const [name, setName] = useState("");
+  const [nameEn, setNameEn] = useState("");
   const [formError, setFormError] = useState("");
   const [code, setCode] = useState("");
   const [barcode, setBarcode] = useState("");
@@ -22,6 +23,7 @@ function ItemForm({ editingItem, onSave, onCancel }) {
     if (editingItem) {
       setGenerateBarcode(false);
       setName(editingItem.name || "");
+      setNameEn(editingItem.name_en || "");
       setCode(editingItem.code || "");
       setBarcode(editingItem.barcode || "");
       setBarcodeStatus(null);
@@ -34,6 +36,7 @@ function ItemForm({ editingItem, onSave, onCancel }) {
     } else {
       setGenerateBarcode(false);
       setName("");
+      setNameEn("");
       setCode("");
       setBarcode("");
       setBarcodeStatus(null);
@@ -170,7 +173,8 @@ const handleSubmit = async () => {
       }
     }
     const itemData = {
-      name,
+      name: name.trim(),
+      name_en: nameEn.trim(),
       barcode: generateBarcode ? null : barcode.trim(),
       generate_barcode: generateBarcode,
       retail_price: Number(retailPrice),
@@ -193,12 +197,24 @@ const handleSubmit = async () => {
 
   {/* BASIC INFORMATION */}
   <div className="item-full-field">
-    <label>{t("name")}</label>
+    <label>{t("item_name_ar")}</label>
     <input
       type="text"
+      dir="rtl"
       value={name}
       onChange={(e) => setName(e.target.value)}
-      placeholder={t("enter_item_name")}
+      placeholder={t("enter_item_name_ar")}
+    />
+  </div>
+
+  <div className="item-full-field">
+    <label>{t("item_name_en")}</label>
+    <input
+      type="text"
+      dir="ltr"
+      value={nameEn}
+      onChange={(e) => setNameEn(e.target.value)}
+      placeholder={t("enter_item_name_en")}
     />
   </div>
 

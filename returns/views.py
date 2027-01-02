@@ -176,7 +176,7 @@ class SalesReturnViewSet(BaseReturnViewSet):
             "invoice_item__item"
         ).all():
             returned_items.append({
-                "name": return_item.invoice_item.item.name,
+                "name": return_item.invoice_item.item.display_name,
                 "quantity": return_item.quantity,
                 "unit_price_usd": return_item.unit_price_usd,
                 "line_total_usd": (
@@ -339,7 +339,7 @@ class PurchaseReturnViewSet(BaseReturnViewSet):
             "invoice_item__item"
         ):
             returned_items.append({
-                "name": return_item.invoice_item.item.name,
+                "name": return_item.invoice_item.item.display_name,
                 "quantity": return_item.quantity,
                 "unit_cost_usd": return_item.unit_cost_usd,
                 "total_usd": (

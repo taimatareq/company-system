@@ -1,3 +1,4 @@
+import { itemLabel } from "../itemName";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
 import { useTranslation } from "react-i18next";
@@ -47,7 +48,7 @@ function InventoryReportPage() {
         } else if (warehouse !== "all" && item !== "all" && data && typeof data === "object" && "stock" in data && Number(data.total_movements) > 0) {
           setRows([{
             warehouse_name: warehouses.find((w) => String(w.id) === String(warehouse))?.name || "-",
-            item_name: items.find((i) => String(i.id) === String(item))?.name || "-",
+            item_name: itemLabel(items.find((i) => String(i.id) === String(item))) || "-",
             quantity: data.stock,
             status: data.status,
             last_date: data.last_operation_date,
@@ -174,7 +175,7 @@ function InventoryReportPage() {
 
         {items.map((item) => (
           <option key={item.id} value={item.id}>
-            {item.name}
+            {itemLabel(item)}
           </option>
         ))}
       </select>
@@ -281,11 +282,13 @@ function InventoryReportPage() {
 
                 <td>
                   {row.item_name ||
-                    items.find(
-                      (i) =>
-                        String(i.id) ===
-                        String(item)
-                    )?.name ||
+                    itemLabel(
+                      items.find(
+                        (i) =>
+                          String(i.id) ===
+                          String(item)
+                      )
+                    ) ||
                     "-"}
                 </td>
 

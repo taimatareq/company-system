@@ -78,7 +78,7 @@ class DamageService:
             if old_quantity < damage_quantity:
                 raise ValidationError({
                     "stock":
-                        f"Not enough stock for {item.name}. "
+                        f"Not enough stock for {item.display_name}. "
                         f"Available: {old_quantity}"
                 })
 

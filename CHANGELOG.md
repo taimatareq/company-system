@@ -2,6 +2,14 @@
 
 Dates from reported development sessions. Entries do not assert that Git commits or deployment occurred unless confirmed.
 
+## 2026-12-29 — Item names in Arabic and English (branch `feature/item-bilingual-names`, not released)
+Owner decisions: the Arabic name is required and the English name optional; existing names are the Arabic names; both names are always shown together.
+- `Item.name_en` (migration `items 0007`, adds the column only). `item_display_name()` / `Item.display_name`: "Arabic - English", or the Arabic name alone (same text twice shown once). API: `name`, `name_en`, read-only `display_name`; `name` is trimmed and required ("Arabic item name is required."), `name_en` trimmed.
+- Shown with both names: item lines of sales, purchases, returns, damages, transfers, inventory (`item_name`), warehouse items, best sellers, average sale price, purchase price report, stock reports, cash sale / cash purchase / refund receipts, printed sales invoice, stock error messages and Django admin choices. Sorting stays by the Arabic name.
+- Items page: "Arabic name" and "English name" fields and columns; search finds either name. Other pages use `frontend/src/itemName.js` `itemLabel()`.
+- Not changed: the Django admin stock balance template still shows the Arabic name.
+- Tests: `items/tests.py` (10), `frontend/src/itemName.test.js` (1).
+
 ## 2026-12-22 — Sales invoice discount (branch `feature/sales-discount`, not released)
 Owner decisions: one discount on the whole sales invoice, an amount ($) or a percent; returns give back each line's share of the discount; sales only for now.
 - `SalesInvoice`: new `subtotal_usd`, `subtotal_syp`, `discount_type`, `discount_value`, `discount_amount_usd`, `discount_amount_syp`. Migration `sales 0018` adds them and fills the subtotal of existing invoices with their total (no recorded amount changes).

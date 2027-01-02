@@ -1,5 +1,20 @@
 from django.db import models
 from organizations.models import Organization
+
+
+def item_display_name(name, name_en=None):
+    """
+    Item names are shown with both languages (owner decision 2026-12-29):
+    "Arabic - English", or just the Arabic name when there is no English one.
+    """
+    name = (name or "").strip()
+    name_en = (name_en or "").strip()
+
+    if name_en and name_en != name:
+        return f"{name} - {name_en}"
+
+    return name
+
 class Item(models.Model):
     ITEM_TYPES = [
     ("product", "Product"),
@@ -11,7 +26,10 @@ class Item(models.Model):
         choices=ITEM_TYPES,
         default="product"
     )
+    # Arabic name (required). Existing names are treated as Arabic.
     name = models.CharField(max_length=100)
+    # English name (optional, 2026-12-29).
+    name_en = models.CharField(max_length=100, blank=True, default="")
     organization = models.ForeignKey(
         Organization,
         on_delete=models.PROTECT,
@@ -47,7 +65,11 @@ class Item(models.Model):
                 name="unique_item_barcode_per_organization",
             ),
         ]
+    @property
+    def display_name(self):
+        return item_display_name(self.name, self.name_en)
+
     def __str__(self):
 
-        return self.name
+        return self.display_name
  

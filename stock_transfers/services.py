@@ -271,7 +271,7 @@ class StockTransferService:
 
             if quantity > source_quantity:
                 raise ValidationError(
-                    f"Insufficient stock for item '{item.name}'. "
+                    f"Insufficient stock for item '{item.display_name}'. "
                     f"Available quantity is {source_quantity}."
                 )
 

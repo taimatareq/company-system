@@ -1,3 +1,4 @@
+import { itemLabel } from "../itemName";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "../api";
@@ -215,7 +216,7 @@ function AveragePriceReportPage({ setPage }) {
               key={item.id}
               value={item.id}
             >
-              {item.name}
+              {itemLabel(item)}
             </option>
           ))}
         </select>

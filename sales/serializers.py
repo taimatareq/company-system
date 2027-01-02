@@ -46,7 +46,7 @@ class SalesInvoiceItemSerializer(serializers.ModelSerializer):
         required=False
     )
     item_name = serializers.CharField(
-        source="item.name",
+        source="item.display_name",
         read_only=True
     )
 
@@ -370,7 +370,7 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     "items": (
                         f"Unit price must be greater than zero for item "
-                        f"'{item.name}'."
+                        f"'{item.display_name}'."
                     )
                 })
 
@@ -464,7 +464,7 @@ class SalesInvoiceSerializer(serializers.ModelSerializer):
                     if old_quantity < quantity:
                         raise ValidationError({
                             "stock": (
-                                f"Not enough stock for {item.name}. "
+                                f"Not enough stock for {item.display_name}. "
                                 f"Available: {old_quantity}"
                             )
                         })

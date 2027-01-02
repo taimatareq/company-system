@@ -63,7 +63,8 @@ function ItemsTable({ items, onDelete, onEdit, canManageItems = false }) {
         <thead>
           <tr>
             {/* <th>ID</th> */}
-            <th>{t("name")}</th>
+            <th>{t("item_name_ar")}</th>
+            <th>{t("item_name_en")}</th>
             <th>{t("item_type")}</th>
             <th>{t("retail_price")}</th>
             <th>{t("retail_tax")}</th>
@@ -78,6 +79,7 @@ function ItemsTable({ items, onDelete, onEdit, canManageItems = false }) {
             <tr key={item.id}>
               {/* <td>{item.id}</td> */}
               <td>{item.name}</td>
+              <td dir="ltr">{item.name_en || "-"}</td>
 
               <td>
                 {item.item_type === "service"

@@ -97,7 +97,7 @@ class PurchaseInvoiceCreateSerializer(serializers.Serializer):
 
 class PurchaseInvoiceItemSerializer(serializers.ModelSerializer):
     item_name = serializers.CharField(
-        source="item.name",
+        source="item.display_name",
         read_only=True
     )
 

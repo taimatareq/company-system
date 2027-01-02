@@ -229,6 +229,7 @@ const confirmDelete = () => {
   let filteredItems = items.filter(
     (item) =>
       item.name?.toLowerCase().includes(search.toLowerCase()) ||
+      item.name_en?.toLowerCase().includes(search.toLowerCase()) ||
       item.code?.toLowerCase().includes(search.toLowerCase())
   );
 

@@ -1,3 +1,4 @@
+from items.models import item_display_name
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from .services import PurchaseService, get_purchase_invoice_balance
@@ -106,7 +107,7 @@ class PurchaseInvoiceViewSet(viewsets.ViewSet):
 
             items.append({
                 "id": invoice_item.id,
-                "item": invoice_item.item.name,
+                "item": invoice_item.item.display_name,
                 "quantity": invoice_item.quantity,
                 "returned_quantity": returned_quantity,
                 "available_return_quantity": available_quantity,
@@ -586,7 +587,7 @@ def purchase_average_price_report(request):
 
     rows = (
         queryset
-        .values("item_id", "item__name")
+        .values("item_id", "item__name", "item__name_en")
         .annotate(
             total_quantity=Sum("quantity"),
             returned_total=Sum("returned_quantity"),
@@ -630,7 +631,9 @@ def purchase_average_price_report(request):
 
         result.append({
             "item_id": row["item_id"],
-            "item_name": row["item__name"],
+            "item_name": item_display_name(
+                row["item__name"], row["item__name_en"]
+            ),
 
             "total_quantity": row["total_quantity"],
             "returned_quantity": row["returned_total"],
